@@ -50,51 +50,75 @@ export const DEFAULT_TEMPLATES: SavedTemplate[] = [
   {
     id: 'tpl-banco-horas',
     name: 'Acordo Individual para Prorrogação e Compensação de Jornada de Trabalho',
-    content: `<div style="text-align: center;"><h2><b>INSTRUMENTO PARTICULAR DE ACORDO INDIVIDUAL PARA PRORROGAÇÃO E COMPENSAÇÃO DE JORNADA DE TRABALHO</b></h2></div>
+    content: `<div style="text-align: center;"><h2><b>TERMO DE CIÊNCIA, ADESÃO E ACORDO INDIVIDUAL DE PRORROGAÇÃO E COMPENSAÇÃO DE JORNADA</b></h2></div>
 <br>
 <p><b>EMPREGADOR:</b> <b>[NOME DA EMPRESA]</b>, inscrita no CNPJ/MF sob o nº <b>[CNPJ DA EMPRESA]</b>.</p>
 <p><b>EMPREGADO(A):</b> <b>[NOME DO COLABORADOR]</b>, portador(a) do CPF nº <b>[CPF DO COLABORADOR]</b>.</p>
 <br>
-<p>As partes acima qualificadas celebram entre si o presente Acordo Individual, mediante as seguintes cláusulas:</p>
+<p>As partes acima qualificadas firmam o presente instrumento, com fundamento na Consolidação das Leis do Trabalho (CLT), nas normas regulamentares vigentes e na Convenção ou Acordo Coletivo de Trabalho aplicável à categoria, mediante as cláusulas a seguir:</p>
 <br>
-<p><b>CLÁUSULA PRIMEIRA – DO OBJETO</b></p>
-<p>O presente acordo tem por objetivo instituir o regime de Prorrogação de Jornada cumulado com Compensação de Horas (Banco de Horas), permitindo que as horas trabalhadas além da jornada contratual sejam compensadas com folgas ou reduções de jornada, ou, pagas como horas extraordinárias.</p>
-<br>
-<p><b>CLÁUSULA SEGUNDA – DA SOLICITAÇÃO E DA VOLUNTARIEDADE (VIDA PESSOAL)</b></p>
-<p>A prestação de horas extraordinárias reger-se-á pelos seguintes critérios de mútua anuência:</p>
-<p><b>a. Iniciativa do Empregador:</b> O <b>EMPREGADO(A)</b> apenas poderá realizar horas extraordinárias mediante solicitação expressa ou autorização prévia e formal do <b>EMPREGADOR</b> ou superior hierárquico.</p>
-<p><b>b. Faculdade de Recusa:</b> Caso a convocação para jornada extraordinária interfira de forma comprovada ou relevante na vida pessoal e compromissos extraoficiais do <b>EMPREGADO(A)</b>, fica a este facultado o direito de declinar do cumprimento da hora extra em questão, sem que isso configure insubordinação ou infração disciplinar.</p>
-<br>
-<p><b>CLÁUSULA TERCEIRA – DOS LIMITES E REGISTRO</b></p>
-<p>A prorrogação da jornada não poderá exceder o limite legal de 02 (duas) horas diárias, totalizando o máximo de 10 (dez) horas de trabalho por dia.</p>
-<p><b>Parágrafo Único:</b> A permanência nas dependências da empresa ou logado em sistemas remotos sem solicitação do <b>EMPREGADOR</b> será considerada tempo de natureza particular, não sendo computada como hora extra.</p>
+<p><b>CLÁUSULA PRIMEIRA – DO OBJETO E DA NATUREZA DO INSTRUMENTO</b></p>
+<p>O presente instrumento tem por objetivo formalizar as regras de prorrogação da jornada de trabalho, eventual controle de frequência e compensação de horas (Banco de Horas ou compensação de jornada), permitindo que as horas excedentes à jornada contratual sejam compensadas com folgas ou reduções de jornada, ou remuneradas como horas extraordinárias.</p>
+<p><b>Parágrafo Único (Enquadramento Automático):</b></p>
+<p><b>a.</b> Quando a Convenção ou Acordo Coletivo de Trabalho da categoria já instituir e disciplinar o regime de Banco de Horas, este instrumento terá natureza exclusiva de Termo de Ciência e Adesão às regras, prazos e condições da respectiva norma coletiva e às normas internas de jornada do <b>EMPREGADOR</b>, sem alterá-la ou contrariá-la.</p>
+<p><b>b.</b> Quando a norma coletiva da categoria autorizar a pactuação direta ou for omissa, este instrumento terá natureza de Acordo Individual Escrito de prorrogação e compensação de jornada, nos termos e limites do art. 59, §§ 5º e 6º, da CLT.</p>
 
 [QUEBRA]
 
-<p><b>CLÁUSULA QUARTA – DA FORMA DE QUITAÇÃO (CRITÉRIO DO EMPREGADOR)</b></p>
-<p>Fica a critério exclusivo do <b>EMPREGADOR</b> decidir se as horas excedentes serão destinadas ao Banco de Horas (compensação) ou se serão pagas como Horas Extras no contracheque.</p>
-<p><b>Comunicação Prévia:</b> O <b>EMPREGADOR</b> deverá comunicar ao <b>EMPREGADO(A)</b>, com antecedência, qual será a modalidade de quitação escolhida (se haverá folga compensatória ou pagamento).</p>
+<p><b>CLÁUSULA SEGUNDA – DA AUTORIZAÇÃO, VOLUNTARIEDADE E PROTEÇÃO AO ESTUDANTE</b></p>
+<p>A prestação de horas extraordinárias além da jornada contratual reger-se-á pelos seguintes critérios:</p>
+<p><b>a. Autorização Prévia:</b> O(A) <b>EMPREGADO(A)</b> somente poderá realizar horas extraordinárias mediante solicitação expressa ou autorização prévia e formal do <b>EMPREGADOR</b> ou de seu superior hierárquico.</p>
+<p><b>b. Faculdade de Recusa:</b> Caso a convocação para jornada extraordinária interfira de forma comprovada ou relevante na vida pessoal ou em compromissos particulares do(a) <b>EMPREGADO(A)</b>, fica assegurado o direito de recusa mediante comunicação prévia à liderança, sem que isso configure insubordinação ou infração disciplinar, ressalvadas as hipóteses legais de força maior ou necessidade imperiosa (art. 61 da CLT).</p>
+<p><b>c. Empregado Estudante:</b> Sendo o(a) <b>EMPREGADO(A)</b> comprovadamente estudante, fica vedada a prorrogação da jornada de trabalho quando esta atingir o horário escolar ou o tempo necessário de deslocamento até a instituição de ensino.</p>
+<br>
+<p><b>CLÁUSULA TERCEIRA – DOS LIMITES DE JORNADA E DO REGISTRO DE FREQUÊNCIA</b></p>
+<p>A prorrogação da jornada não poderá exceder o limite legal de 02 (duas) horas diárias, totalizando o máximo de 10 (dez) horas efetivamente trabalhadas por dia, observados os limites semanais vigentes em lei ou norma coletiva, bem como os intervalos intrajornada e interjornada (mínimo de 11 horas consecutivas entre jornadas).</p>
 
-<p><b>CLÁUSULA QUINTA – DO REGIME DE COMPENSAÇÃO (BANCO DE HORAS)</b></p>
-<p>Sendo adotada a compensação, observar-se-á:</p>
-<p><b>a. Prazo:</b> A compensação das horas acumuladas deverá ocorrer no prazo máximo de 06 (seis) meses, conforme Art. 59, § 5º da CLT.</p>
-<p><b>b. Gestão de Folgas:</b> A definição das datas e períodos de folga compensatória será de conveniência do <b>EMPREGADOR</b>.</p>
+[QUEBRA]
+
+<p><b>Parágrafo Primeiro (Adoção de Controle de Ponto):</b> Nos estabelecimentos obrigados por lei (art. 74, § 2º, da CLT), por norma coletiva, ou que adotem por liberalidade controle de jornada (manual, mecânico ou eletrônico), o(a) <b>EMPREGADO(A)</b> obriga-se a registrar fielmente seus horários reais de entrada, intervalos e saída, aplicando-se a tolerância legal do art. 58, § 1º, da CLT (variações não excedentes de 05 minutos por marcação, observado o limite máximo de 10 minutos diários).</p>
+<p><b>Parágrafo Segundo (Estabelecimentos sem Controle Diário de Ponto):</b> Nos estabelecimentos legalmente dispensados do registro diário de ponto que não o adotem, eventuais horas extraordinárias autorizadas ou compensações acordadas serão registradas em controle próprio de apuração ou demonstrativo de saldo, assegurada a ciência e conferência pelo(a) <b>EMPREGADO(A)</b>, observada a exigência de controle de ponto sempre que imposta pela norma coletiva para adoção do Banco de Horas.</p>
+<p><b>Parágrafo Terceiro (Reuniões Obrigatórias):</b> Reuniões internas e treinamentos determinados pelo <b>EMPREGADOR</b> cuja presença seja obrigatória integram a jornada de trabalho para todos os efeitos legais.</p>
+<p><b>Parágrafo Quarto (Registro Fiel e Conduta):</b> Havendo controle de ponto, é vedado o registro por terceiros ou a prestação de trabalho após a marcação de saída, devendo eventuais esquecimentos, inconsistências ou justificativas ser formalizados conforme política interna para tratamento sem exclusão dos registros originais. A permanência nas dependências da empresa ou em ambiente externo fora da jornada contratual, sem prestação de serviços e por interesse exclusivamente particular, não caracteriza tempo à disposição. A realização reiterada de horas extras sem autorização prévia poderá sujeitar o(a) <b>EMPREGADO(A)</b> às medidas disciplinares cabíveis, sem prejuízo da apuração real da jornada efetivamente trabalhada.</p>
+
+[QUEBRA]
+
+<p><b>CLÁUSULA QUARTA – DESTINAÇÃO DAS HORAS EXCEDENTES, REPOUSOS E FERIADOS</b></p>
+<p>As horas excedentes efetivamente trabalhadas em dias normais de trabalho serão destinadas ao Banco de Horas (quando adotado pelo <b>EMPREGADOR</b> em conformidade com a lei e a norma coletiva) ou pagas como horas extras em folha de pagamento, conforme a regra objetiva informada pelo <b>EMPREGADOR</b> ao(à) <b>EMPREGADO(A)</b>.</p>
+<p><b>Parágrafo Primeiro (Comunicação Prévia):</b> Qualquer alteração na política de destinação das horas excedentes (compensação versus pagamento em folha) deverá ser comunicada previamente ao(à) <b>EMPREGADO(A)</b>, com indicação clara do início de vigência.</p>
+<p><b>Parágrafo Segundo (Repousos Semanais e Feriados):</b> O eventual trabalho em dias de repouso semanal remunerado ou em feriados dependerá das autorizações legais e sindicais aplicáveis e deverá observar a folga compensatória no prazo admitido em lei ou norma coletiva, ou o pagamento com adicional de 100% (cem por cento) em folha de pagamento, não integrando o Banco de Horas de prazo ampliado salvo autorização expressa em Convenção ou Acordo Coletivo de Trabalho.</p>
 <br>
-<p><b>CLÁUSULA SEXTA – DA REMUNERAÇÃO DAS HORAS NÃO COMPENSADAS</b></p>
-<p>Caso as horas excedentes não sejam compensadas dentro do prazo de 06 meses, o <b>EMPREGADOR</b> efetuará o pagamento destas como horas extras, com o adicional mínimo de 50% (cinquenta por cento) ou o percentual mais benéfico previsto em Convenção Coletiva de Trabalho (CCT).</p>
+<p><b>CLÁUSULA QUINTA – DO PRAZO DE COMPENSAÇÃO, GESTÃO DE FOLGAS E ACOMPANHAMENTO</b></p>
+<p>Sendo adotada a compensação de horas pelo <b>EMPREGADOR</b>, observar-se-ão rigorosamente as seguintes regras:</p>
+<p><b>a. Prazo de Compensação:</b> A compensação das horas acumuladas observará estritamente o prazo e os critérios definidos na Convenção ou Acordo Coletivo de Trabalho aplicável à categoria. Na omissão da norma coletiva ou quando esta remeter à pactuação individual, observar-se-á o prazo máximo de 06 (seis) meses previsto no art. 59, § 5º, da CLT, ou a compensação dentro do mesmo mês prevista no art. 59, § 6º, da CLT, conforme a regra informada ao(à) <b>EMPREGADO(A)</b>.</p>
+
+[QUEBRA]
+
+<p><b>b. Agendamento das Folgas:</b> As datas e períodos de folga compensatória ou redução de jornada serão ajustados entre as partes, conciliando a necessidade operacional do <b>EMPREGADOR</b> com o interesse do(a) <b>EMPREGADO(A)</b>, mediante comunicação com antecedência mínima de 02 (dois) dias (48 horas).</p>
+<p><b>c. Vedação no Aviso Prévio:</b> Não será permitida a compensação de saldo de Banco de Horas durante o período de cumprimento do aviso prévio, salvo previsão expressa em sentido diverso na norma coletiva da categoria.</p>
+<p><b>d. Acompanhamento do Saldo:</b> Sempre que adotado controle de ponto ou regime de Banco de Horas, o <b>EMPREGADOR</b> disponibilizará mensalmente ao(à) <b>EMPREGADO(A)</b>, por meio físico ou digital, o respectivo espelho de ponto e/ou demonstrativo atualizado de créditos e débitos de horas para conferência e ciência, sem prejuízo de eventuais envios periódicos ao sindicato quando exigidos em norma coletiva.</p>
 <br>
+<p><b>CLÁUSULA SEXTA – DAS HORAS NÃO COMPENSADAS E BENEFÍCIOS NORMATIVOS</b></p>
+<p>As horas positivas não compensadas dentro do prazo aplicável na forma da Cláusula Quinta serão quitadas como horas extras na folha de pagamento subsequente ao encerramento do período de apuração, acrescidas do adicional mínimo de 50% (cinquenta por cento) ou do percentual superior previsto na norma coletiva vigente da categoria.</p>
+<p><b>Parágrafo Único:</b> Eventuais benefícios ou intervalos específicos vinculados à prestação de jornada suplementar previstos na norma coletiva aplicável serão integralmente observados pelo <b>EMPREGADOR</b>.</p>
+
+[QUEBRA]
+
 <p><b>CLÁUSULA SÉTIMA – DO SALDO NEGATIVO</b></p>
-<p>Eventuais débitos de horas do <b>EMPREGADO(A)</b> (atrasos ou saídas antecipadas autorizadas) poderão ser compensados com horas positivas ou, ao final do período de 06 meses/rescisão, serem descontados em folha de pagamento.</p>
+<p>Eventuais horas negativas decorrentes exclusivamente de atrasos, saídas antecipadas ou faltas injustificadas de iniciativa do(a) <b>EMPREGADO(A)</b> poderão ser compensadas com horas positivas acumuladas dentro do mesmo período de apuração.</p>
+<p><b>Parágrafo Único:</b> É vedado constituir como débito do(a) <b>EMPREGADO(A)</b> ou descontar em folha ou rescisão horas negativas decorrentes de folgas, reduções de jornada ou paralisações determinadas por conveniência ou iniciativa do <b>EMPREGADOR</b>. Persistindo saldo negativo de iniciativa exclusiva do(a) <b>EMPREGADO(A)</b> ao final do ciclo, eventual desconto observará estritamente a legislação vigente e a norma coletiva aplicável.</p>
+<br>
+<p><b>CLÁUSULA OITAVA – DA RESCISÃO CONTRATUAL</b></p>
+<p>Na hipótese de rescisão do contrato de trabalho sem que tenha havido a compensação integral das horas:</p>
+<p><b>a. Saldo Positivo:</b> As horas extras não compensadas serão pagas nas verbas rescisórias, calculadas sobre o valor da remuneração na data da rescisão, com o adicional legal ou normativo aplicável (art. 59, § 3º, da CLT).</p>
+<p><b>b. Saldo Negativo:</b> Somente poderão ser descontados nas verbas rescisórias eventuais débitos originados exclusivamente por iniciativa do(a) <b>EMPREGADO(A)</b> (faltas injustificadas, atrasos ou saídas antecipadas), desde que admitidos pela norma coletiva ou legislação aplicável e respeitado o limite legal de descontos rescisórios (art. 477, § 5º, da CLT).</p>
 
 [QUEBRA]
 
-<p><b>CLÁUSULA OITAVA – DA RESCISÃO CONTRATUAL</b></p>
-<p>Na hipótese de rescisão do contrato de trabalho:</p>
-<p><b>a. Saldo Positivo:</b> As horas não compensadas serão pagas como extras nas verbas rescisórias.</p>
-<p><b>b. Saldo Negativo:</b> As horas não trabalhadas poderão ser descontadas das verbas rescisórias, conforme limite legal.</p>
-<br>
-<p><b>CLÁUSULA NONA – VIGÊNCIA E FORO</b></p>
-<p>Este acordo tem validade por prazo indeterminado, podendo ser revisto ou aditado caso surjam novas Normas Coletivas que se sobreponham a estas condições. As partes elegem o foro da Comarca de <b>[CIDADE/UF]</b> para dirimir controvérsias.</p>
+<p><b>CLÁUSULA NONA – PREVALÊNCIA DE NORMA COLETIVA, INSALUBRIDADE E VIGÊNCIA</b></p>
+<p>Este instrumento vigorará por prazo indeterminado a partir da data de sua assinatura, ficando automaticamente subordinado às cláusulas mais benéficas e às regras específicas da Convenção ou Acordo Coletivo de Trabalho vigente ou superveniente da categoria.</p>
+<p><b>Parágrafo Primeiro (Atividades Insalubres):</b> Na hipótese de exercício de atividade insalubre, a prorrogação da jornada ficará condicionada à autorização expressa em norma coletiva ou à licença prévia da autoridade competente (art. 60 da CLT), observadas as normas de saúde e segurança do trabalho.</p>
+<p><b>Parágrafo Segundo (Foro):</b> As partes elegem o foro da Comarca de <b>[CIDADE/UF]</b> para dirimir eventuais controvérsias oriundas deste instrumento.</p>
 <br>
 <div style="text-align: center;">
   <p><b>[CIDADE/UF]</b>, <b>[DATA]</b>.</p>

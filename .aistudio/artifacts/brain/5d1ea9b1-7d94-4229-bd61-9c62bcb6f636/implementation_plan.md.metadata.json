@@ -1,6 +1,0 @@
-{
-  "summary":  "Plano de atualização do Relatório de 13º Salário para incluir as colunas de FGTS (extraído sem cálculo automático, ficando em branco quando não enviado) e INSS/IRRF (calculado pelas tabelas vigentes de INSS e IRRF, descontado automaticamente na 2ª Parcela, com nota de observação no PDF).",
-  "updatedAt":  "2026-10-22T19:22:59.426733717Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}
