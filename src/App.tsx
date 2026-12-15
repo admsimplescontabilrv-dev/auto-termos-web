@@ -399,6 +399,7 @@ export default function App() {
   const [batchParseProgress, setBatchParseProgress] = useState("");
   const [isExportingZip, setIsExportingZip] = useState(false);
   const [zipExportProgress, setZipExportProgress] = useState("");
+  const [zipExportPercent, setZipExportPercent] = useState(0);
   const [notification, setNotification] = useState<{
     type: "success" | "error";
     message: string;
@@ -1376,7 +1377,8 @@ export default function App() {
     if (companyBatches.length === 0 || isExportingZip) return;
 
     setIsExportingZip(true);
-    setZipExportProgress("Preparando arquivos por empresa...");
+    setZipExportPercent(1);
+    setZipExportProgress(`Preparando ${companyBatches.length} empresa(s) para o ZIP...`);
 
     try {
       const { useAbnt, noLetterhead } = getActiveBatchLayout();
@@ -1416,26 +1418,28 @@ export default function App() {
         items,
         {
           docPrefix,
-          zipFileName: `${docPrefix} - Por Empresa`,
+          zipFileName: `${docPrefix} - Todas as Empresas`,
           useAbnt,
           noLetterhead,
           letterheadUrl,
         },
         (progress) => {
+          setZipExportPercent(progress.percent);
           setZipExportProgress(
-            `Gerando empresa ${progress.companyIndex}/${progress.totalCompanies}: ${progress.companyName} (pág. ${progress.page}/${progress.totalPages})`
+            `Empresa ${progress.companyIndex}/${progress.totalCompanies} (${progress.percent}%): ${progress.companyName} — pág. ${progress.page}/${progress.totalPages}`
           );
         }
       );
 
+      setZipExportPercent(100);
       setNotification({
         type: "success",
-        message: `ZIP gerado com sucesso (${items.length} empresa(s))!`,
+        message: `ZIP baixado com sucesso (${items.length} PDF${items.length > 1 ? "s" : ""}, 1 por empresa)!`,
         visible: true,
       });
       setTimeout(
         () => setNotification((prev) => ({ ...prev, visible: false })),
-        4000
+        4500
       );
     } catch (err: any) {
       console.error("Erro ao gerar ZIP por empresa:", err);
@@ -1451,6 +1455,7 @@ export default function App() {
     } finally {
       setIsExportingZip(false);
       setZipExportProgress("");
+      setZipExportPercent(0);
     }
   };
 
@@ -3948,8 +3953,8 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                                     )}
                                     <span>
                                       {isExportingZip
-                                        ? "GERANDO ZIP..."
-                                        : "BAIXAR ZIP POR EMPRESA"}
+                                        ? `GERANDO ZIP (${zipExportPercent}%)...`
+                                        : `BAIXAR TODOS OS PDFs EM ZIP (${companyBatches.length} EMPRESAS)`}
                                     </span>
                                   </button>
                                   <button
@@ -3967,9 +3972,17 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                               </div>
 
                               {isExportingZip && zipExportProgress && (
-                                <div className="bg-emerald-950/50 border border-emerald-500/30 rounded-lg px-3 py-2 text-xs text-emerald-300 flex items-center gap-2">
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                                  <span>{zipExportProgress}</span>
+                                <div className="bg-emerald-950/50 border border-emerald-500/30 rounded-lg p-3 space-y-2">
+                                  <div className="text-xs text-emerald-300 flex items-center gap-2">
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                    <span className="truncate">{zipExportProgress}</span>
+                                  </div>
+                                  <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                    <div
+                                      className="h-full bg-emerald-400 transition-all duration-150"
+                                      style={{ width: `${Math.max(3, zipExportPercent)}%` }}
+                                    />
+                                  </div>
                                 </div>
                               )}
 
@@ -4252,46 +4265,69 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                     Exportar
                   </h2>
 
-                  {/* Seletor rápido de empresa + ZIP por Empresa quando há lote importado */}
+                  {/* Seletor rápido de empresa + Download em Lote (ZIP: 1 PDF por Empresa) */}
                   {companyBatches.length > 0 && !(selectedSubgrupo === "GERAL" || selectedSubgrupo === "CONTRATOS") && (
-                    <div className="bg-slate-900 border border-emerald-500/40 rounded-xl p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold tracking-widest uppercase text-emerald-400 flex items-center gap-1.5">
-                          <Building2 className="w-3.5 h-3.5" />
-                          <span>Empresas ({companyBatches.length})</span>
-                        </span>
+                    <>
+                      <div className="bg-slate-900 border border-emerald-500/40 rounded-xl p-4 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold tracking-widest uppercase text-emerald-400 flex items-center gap-1.5">
+                            <Building2 className="w-3.5 h-3.5" />
+                            <span>Empresa em Tela ({companyBatches.length})</span>
+                          </span>
+                        </div>
+                        <select
+                          value={selectedBatchCompanyKey || ""}
+                          onChange={(e) => handleSelectBatchCompany(e.target.value, true)}
+                          className="w-full bg-slate-950 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500"
+                        >
+                          {companyBatches.map((c) => (
+                            <option key={c.key} value={c.key}>
+                              {c.razaoSocial} ({c.employees.length} func.)
+                            </option>
+                          ))}
+                        </select>
                       </div>
-                      <select
-                        value={selectedBatchCompanyKey || ""}
-                        onChange={(e) => handleSelectBatchCompany(e.target.value, true)}
-                        className="w-full bg-slate-950 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500"
-                      >
-                        {companyBatches.map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.razaoSocial} ({c.employees.length} func.)
-                          </option>
-                        ))}
-                      </select>
+
                       <button
                         type="button"
                         onClick={handleDownloadBatchZip}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-3 py-2.5 text-xs font-bold tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                        className="bg-emerald-600 border border-emerald-400/70 hover:bg-emerald-500 rounded-xl p-5 flex flex-col gap-2.5 transition-all group shadow-black/20 shadow-lg text-left cursor-pointer"
                       >
-                        {isExportingZip ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <FolderArchive className="w-4 h-4" />
+                        <div className="flex items-center space-x-4">
+                          <div className="p-3 border border-emerald-200/60 rounded-lg text-white group-hover:bg-emerald-700 transition-colors shrink-0">
+                            {isExportingZip ? (
+                              <Loader2 className="w-6 h-6 animate-spin" />
+                            ) : (
+                              <FolderArchive className="w-6 h-6" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-white font-bold tracking-wide text-sm">
+                              {isExportingZip
+                                ? `GERANDO ZIP (${zipExportPercent}%)`
+                                : "BAIXAR TODOS EM ZIP"}
+                            </h3>
+                            <p className="text-[10px] text-emerald-100 tracking-widest uppercase mt-1">
+                              1 PDF por Empresa ({companyBatches.length}{" "}
+                              {companyBatches.length > 1 ? "empresas" : "empresa"})
+                            </p>
+                          </div>
+                        </div>
+                        {isExportingZip && zipExportProgress && (
+                          <div className="w-full space-y-1.5 pt-1 border-t border-emerald-400/30">
+                            <p className="text-[11px] text-emerald-50 leading-snug break-words">
+                              {zipExportProgress}
+                            </p>
+                            <div className="w-full h-1.5 bg-emerald-950/60 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-white transition-all duration-150"
+                                style={{ width: `${Math.max(3, zipExportPercent)}%` }}
+                              />
+                            </div>
+                          </div>
                         )}
-                        <span>
-                          {isExportingZip ? "GERANDO ZIP..." : "BAIXAR ZIP POR EMPRESA"}
-                        </span>
                       </button>
-                      {isExportingZip && zipExportProgress && (
-                        <p className="text-[11px] text-emerald-300 leading-snug">
-                          {zipExportProgress}
-                        </p>
-                      )}
-                    </div>
+                    </>
                   )}
 
                   {!(selectedSubgrupo === "GERAL" || selectedSubgrupo === "CONTRATOS") && (
@@ -4585,18 +4621,53 @@ ${error instanceof Error ? error.stack : "N/A"}`,
               {groupingMode === "select" ? (
                 <div className="grid grid-cols-1 gap-4">
                   {companyBatches.length > 0 && (
-                    <button
-                      onClick={() => setGroupingMode("by_company")}
-                      className="flex flex-col text-left bg-emerald-950/30 border border-emerald-500/60 hover:border-emerald-400 hover:bg-emerald-950/50 p-5 rounded-xl transition-all"
-                    >
-                      <span className="text-emerald-300 font-bold text-sm">
-                        Acumulado por Empresa ({companyBatches.length} empresa
-                        {companyBatches.length > 1 ? "s" : ""})
-                      </span>
-                      <span className="text-slate-300 text-xs mt-1">
-                        1 PDF consolidado para cada Empresa (contendo todos os funcionários dela).
-                      </span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleDownloadBatchZip}
+                        className="flex flex-col text-left bg-emerald-600/25 border-2 border-emerald-500 hover:bg-emerald-600/35 p-5 rounded-xl transition-all cursor-pointer"
+                      >
+                        <span className="text-emerald-300 font-bold text-sm flex items-center gap-2">
+                          {isExportingZip ? (
+                            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                          ) : (
+                            <FolderArchive className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>
+                            {isExportingZip
+                              ? `Gerando ZIP (${zipExportPercent}%)...`
+                              : `Baixar Todos os PDFs em ZIP (${companyBatches.length} empresa${companyBatches.length > 1 ? "s" : ""})`}
+                          </span>
+                        </span>
+                        <span className="text-slate-200 text-xs mt-1">
+                          Baixa um único arquivo .ZIP contendo 1 PDF consolidado por Empresa (com todos os funcionários de cada empresa).
+                        </span>
+                        {isExportingZip && zipExportProgress && (
+                          <div className="w-full mt-3 space-y-1.5">
+                            <p className="text-[11px] text-emerald-200">{zipExportProgress}</p>
+                            <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-emerald-400 transition-all duration-150"
+                                style={{ width: `${Math.max(3, zipExportPercent)}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </button>
+
+                      <button
+                        onClick={() => setGroupingMode("by_company")}
+                        className="flex flex-col text-left bg-emerald-950/30 border border-emerald-500/50 hover:border-emerald-400 hover:bg-emerald-950/50 p-5 rounded-xl transition-all cursor-pointer"
+                      >
+                        <span className="text-emerald-300 font-bold text-sm">
+                          Escolher Empresa Individualmente ({companyBatches.length} empresa
+                          {companyBatches.length > 1 ? "s" : ""})
+                        </span>
+                        <span className="text-slate-300 text-xs mt-1">
+                          Lista cada Empresa separadamente para abrir/imprimir 1 PDF consolidado por vez.
+                        </span>
+                      </button>
+                    </>
                   )}
                   <button
                     onClick={() => setGroupingMode("individual")}
@@ -4636,6 +4707,47 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                 </div>
               ) : (
                 <div className="space-y-3">
+                  {groupingMode === "by_company" && companyBatches.length > 0 && (
+                    <div className="bg-emerald-950/40 border border-emerald-500/50 rounded-xl p-4 space-y-2.5 mb-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <p className="text-emerald-300 font-bold text-xs uppercase tracking-wider">
+                            Baixar todas as {companyBatches.length} empresa(s) de uma vez
+                          </p>
+                          <p className="text-slate-300 text-xs mt-0.5">
+                            Gera 1 arquivo .ZIP com 1 PDF separado por empresa.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleDownloadBatchZip}
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-lg text-xs font-bold tracking-wider transition-colors flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                        >
+                          {isExportingZip ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <FolderArchive className="w-4 h-4" />
+                          )}
+                          <span>
+                            {isExportingZip
+                              ? `GERANDO ZIP (${zipExportPercent}%)`
+                              : "BAIXAR TODOS EM ZIP"}
+                          </span>
+                        </button>
+                      </div>
+                      {isExportingZip && zipExportProgress && (
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] text-emerald-200">{zipExportProgress}</p>
+                          <div className="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-400 transition-all duration-150"
+                              style={{ width: `${Math.max(3, zipExportPercent)}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {getGroupedDocsList().map((doc, index) => (
                     <div
                       key={index}

@@ -19,81 +19,81 @@ export const DEFAULT_TEMPLATES: SavedTemplate[] = [
 <p>( &nbsp; ) <b>Escala Fixa:</b> Os dias trabalhados e os dias de folga seguem estritamente a tabela abaixo.</p>
 <p>( &nbsp; ) <b>Escala de Revezamento:</b> O horário diário padrão segue a tabela abaixo, podendo os dias de trabalho e as duas folgas semanais alternar conforme escala mensal previamente divulgada pelo EMPREGADOR.</p>
 <br>
-<table style="width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 6px; margin-bottom: 8px; font-size: 9pt; text-align: center;">
+<table style="width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 6px; margin-bottom: 8px; font-size: 8.5pt; text-align: center;">
   <colgroup>
-    <col style="width: 19%;" />
-    <col style="width: 14.5%;" />
-    <col style="width: 14.5%;" />
-    <col style="width: 14.5%;" />
-    <col style="width: 14.5%;" />
-    <col style="width: 23%;" />
+    <col style="width: 22%;" />
+    <col style="width: 14%;" />
+    <col style="width: 14%;" />
+    <col style="width: 14%;" />
+    <col style="width: 14%;" />
+    <col style="width: 22%;" />
   </colgroup>
   <thead>
     <tr>
-      <th style="width: 19%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">DIA DA SEMANA</th>
-      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">ENTRADA</th>
-      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">SAÍDA INTERVALO</th>
-      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">RETORNO INTERVALO</th>
-      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">SAÍDA</th>
-      <th style="width: 23%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">SITUAÇÃO (TRABALHO OU FOLGA)</th>
+      <th style="width: 22%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-size: 8pt; line-height: 1.25; font-weight: bold; vertical-align: middle;">DIA DA SEMANA</th>
+      <th style="width: 14%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-size: 8pt; line-height: 1.25; font-weight: bold; vertical-align: middle;">ENTRADA</th>
+      <th style="width: 14%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-size: 8pt; line-height: 1.25; font-weight: bold; vertical-align: middle;">SAÍDA INTERVALO</th>
+      <th style="width: 14%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-size: 8pt; line-height: 1.25; font-weight: bold; vertical-align: middle;">RETORNO INTERVALO</th>
+      <th style="width: 14%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-size: 8pt; line-height: 1.25; font-weight: bold; vertical-align: middle;">SAÍDA</th>
+      <th style="width: 22%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-size: 8pt; line-height: 1.25; font-weight: bold; vertical-align: middle;">SITUAÇÃO (TRABALHO OU FOLGA)</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">SEGUNDA-FEIRA</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 5px; text-align: left; font-weight: bold; white-space: nowrap; vertical-align: middle;">SEGUNDA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
     </tr>
     <tr>
-      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">TERÇA-FEIRA</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 5px; text-align: left; font-weight: bold; white-space: nowrap; vertical-align: middle;">TERÇA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
     </tr>
     <tr>
-      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">QUARTA-FEIRA</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 5px; text-align: left; font-weight: bold; white-space: nowrap; vertical-align: middle;">QUARTA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
     </tr>
     <tr>
-      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">QUINTA-FEIRA</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 5px; text-align: left; font-weight: bold; white-space: nowrap; vertical-align: middle;">QUINTA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
     </tr>
     <tr>
-      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">SEXTA-FEIRA</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 5px; text-align: left; font-weight: bold; white-space: nowrap; vertical-align: middle;">SEXTA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
     </tr>
     <tr>
-      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">SÁBADO</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 5px; text-align: left; font-weight: bold; white-space: nowrap; vertical-align: middle;">SÁBADO</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
     </tr>
     <tr>
-      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">DOMINGO</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
-      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 5px; text-align: left; font-weight: bold; white-space: nowrap; vertical-align: middle;">DOMINGO</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px; vertical-align: middle;">&nbsp;</td>
     </tr>
   </tbody>
 </table>

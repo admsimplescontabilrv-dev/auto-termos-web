@@ -25,7 +25,7 @@ export function sanitizeFileName(name: string): string {
     .slice(0, 120);
 }
 
-const IFRAME_BASE_CSS = `
+const PURE_HEX_DOC_CSS = `
   * {
     box-sizing: border-box;
   }
@@ -99,53 +99,13 @@ const IFRAME_BASE_CSS = `
   }
 `;
 
-function createIsolatedRenderIframe(): Promise<{
-  iframe: HTMLIFrameElement;
-  doc: Document;
-  mount: HTMLDivElement;
-}> {
-  return new Promise((resolve, reject) => {
-    const iframe = document.createElement('iframe');
-    iframe.setAttribute('aria-hidden', 'true');
-    iframe.style.position = 'fixed';
-    iframe.style.left = '-10000px';
-    iframe.style.top = '0';
-    iframe.style.width = '794px';
-    iframe.style.height = '1123px';
-    iframe.style.border = 'none';
-    iframe.style.opacity = '0';
-    iframe.style.pointerEvents = 'none';
-
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentDocument || iframe.contentWindow?.document;
-    if (!doc) {
-      document.body.removeChild(iframe);
-      reject(new Error('Não foi possível inicializar o ambiente isolado de PDF.'));
-      return;
-    }
-
-    doc.open();
-    doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${IFRAME_BASE_CSS}</style></head><body><div id="render-mount"></div></body></html>`);
-    doc.close();
-
-    const mount = doc.getElementById('render-mount') as HTMLDivElement;
-    resolve({ iframe, doc, mount });
-  });
-}
-
-async function renderSinglePageToPdfBuffer(
-  mount: HTMLDivElement,
-  pageHtml: string,
-  options: BatchExportLayoutOptions
-): Promise<ArrayBuffer> {
+function buildSinglePageHtml(pageHtml: string, options: BatchExportLayoutOptions): string {
   const paddingCss = options.useAbnt ? '30mm 20mm 20mm 30mm' : '72mm 25mm 50mm 25mm';
   const showLetterhead = !options.noLetterhead && Boolean(options.letterheadUrl);
-
   const sanitized = DOMPurify.sanitize(pageHtml.trim() || '&nbsp;');
 
-  mount.innerHTML = `
-    <div id="a4-page" style="width: 210mm; height: 296.5mm; position: relative; overflow: hidden; background-color: #ffffff; color: #000000;">
+  return `
+    <div style="width: 210mm; height: 296.5mm; position: relative; overflow: hidden; background-color: #ffffff; color: #000000;">
       ${
         showLetterhead
           ? `<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background-image: url('${options.letterheadUrl}'); background-size: 100% 100%; background-position: center; background-repeat: no-repeat;"></div>`
@@ -158,18 +118,34 @@ async function renderSinglePageToPdfBuffer(
       </div>
     </div>
   `;
+}
 
-  const pageEl = mount.querySelector('#a4-page') as HTMLElement;
+async function renderSinglePageToPdfBuffer(
+  pageHtml: string,
+  options: BatchExportLayoutOptions
+): Promise<ArrayBuffer> {
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = buildSinglePageHtml(pageHtml, options);
+  const pageEl = wrapper.firstElementChild as HTMLElement;
 
   const pdfArrayBuffer: ArrayBuffer = await html2pdf()
     .set({
       margin: 0,
-      image: { type: 'jpeg', quality: 0.95 },
+      image: { type: 'jpeg', quality: 0.92 },
       html2canvas: {
-        scale: 2,
+        scale: 1.5,
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
+        onclone: (clonedDoc: Document) => {
+          // Strip all parent Tailwind v4 stylesheets (oklch/oklab) so html2canvas never crashes
+          clonedDoc
+            .querySelectorAll('style, link[rel="stylesheet"]')
+            .forEach((node) => node.remove());
+          const styleEl = clonedDoc.createElement('style');
+          styleEl.textContent = PURE_HEX_DOC_CSS;
+          clonedDoc.head.appendChild(styleEl);
+        },
       },
       jsPDF: {
         unit: 'mm',
@@ -183,6 +159,13 @@ async function renderSinglePageToPdfBuffer(
   return pdfArrayBuffer;
 }
 
+function splitDocumentPages(htmlContent: string): string[] {
+  return htmlContent
+    .split(/<[^>]*>\s*\[QUEBRA\]\s*<\/[^>]*>|\[QUEBRA\]/i)
+    .map((p) => p.trim())
+    .filter((p) => p !== '');
+}
+
 /**
  * Renders an entire company's consolidated multi-page HTML into a single A4 PDF
  * by rendering each [QUEBRA] page independently and merging via pdf-lib (avoids canvas height limits).
@@ -192,30 +175,22 @@ export async function generateCompanyConsolidatedPdf(
   options: BatchExportLayoutOptions,
   onPageDone?: (pageIndex: number, totalPages: number) => void
 ): Promise<Uint8Array> {
-  const pages = htmlContent
-    .split(/<[^>]*>\s*\[QUEBRA\]\s*<\/[^>]*>|\[QUEBRA\]/i)
-    .map((p) => p.trim())
-    .filter((p) => p !== '');
-
+  const pages = splitDocumentPages(htmlContent);
   const mergedPdf = await PDFDocument.create();
-  const { iframe, mount } = await createIsolatedRenderIframe();
 
-  try {
-    for (let i = 0; i < pages.length; i++) {
-      const singlePdfBuffer = await renderSinglePageToPdfBuffer(mount, pages[i], options);
-      const singleDoc = await PDFDocument.load(singlePdfBuffer);
-      // Always take the first page (guards against sub-pixel extra blank page)
-      const [copiedPage] = await mergedPdf.copyPages(singleDoc, [0]);
-      mergedPdf.addPage(copiedPage);
+  for (let i = 0; i < pages.length; i++) {
+    const singlePdfBuffer = await renderSinglePageToPdfBuffer(pages[i], options);
+    const singleDoc = await PDFDocument.load(singlePdfBuffer);
+    // Always take the first page (guards against sub-pixel extra blank page)
+    const [copiedPage] = await mergedPdf.copyPages(singleDoc, [0]);
+    mergedPdf.addPage(copiedPage);
 
-      if (onPageDone) {
-        onPageDone(i + 1, pages.length);
-      }
+    if (onPageDone) {
+      onPageDone(i + 1, pages.length);
     }
-  } finally {
-    if (iframe.parentNode) {
-      iframe.parentNode.removeChild(iframe);
-    }
+
+    // Yield to browser paint loop so progress indicator stays responsive
+    await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
   return await mergedPdf.save();
@@ -236,10 +211,17 @@ export async function exportCompaniesBatchToZip(
     companyName: string;
     page: number;
     totalPages: number;
+    overallPagesDone: number;
+    overallTotalPages: number;
+    percent: number;
   }) => void
 ): Promise<void> {
   const zip = new JSZip();
   const usedNames = new Set<string>();
+
+  const totalPagesPerCompany = companies.map((c) => Math.max(1, splitDocumentPages(c.htmlContent).length));
+  const overallTotalPages = totalPagesPerCompany.reduce((acc, n) => acc + n, 0);
+  let overallPagesDone = 0;
 
   for (let cIdx = 0; cIdx < companies.length; cIdx++) {
     const comp = companies[cIdx];
@@ -247,6 +229,7 @@ export async function exportCompaniesBatchToZip(
       comp.htmlContent,
       options,
       (page, totalPages) => {
+        overallPagesDone++;
         if (onProgress) {
           onProgress({
             companyIndex: cIdx + 1,
@@ -254,6 +237,9 @@ export async function exportCompaniesBatchToZip(
             companyName: comp.companyName,
             page,
             totalPages,
+            overallPagesDone,
+            overallTotalPages,
+            percent: Math.min(99, Math.round((overallPagesDone / Math.max(1, overallTotalPages)) * 100)),
           });
         }
       }
