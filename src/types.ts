@@ -122,6 +122,8 @@ export interface SavedTemplate {
   content: string;
   lastUsed: number;
   subgrupo?: string;
+  noLetterhead?: boolean;
+  marginStyle?: 'default' | 'abnt';
 }
 
 export interface Rubrica {

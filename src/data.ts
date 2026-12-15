@@ -1,6 +1,138 @@
 import { SavedTemplate } from './types';
 
 export const DEFAULT_TEMPLATES: SavedTemplate[] = [
+  // 0. TERMO ADITIVO AO CONTRATO INDIVIDUAL DE TRABALHO (ESCALA 5x2 - FIM DA 6x1)
+  {
+    id: 'tpl-aditivo-5x2',
+    name: 'Termo Aditivo ao Contrato Individual de Trabalho (Escala 5x2)',
+    noLetterhead: true,
+    marginStyle: 'abnt',
+    content: `<div style="text-align: center; margin-bottom: 12px;"><h2><b>TERMO ADITIVO AO CONTRATO INDIVIDUAL DE TRABALHO</b></h2></div>
+<p><b>EMPREGADOR:</b> <b>[NOME DA EMPRESA]</b>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <b>[CNPJ DA EMPRESA]</b>, com sede em [ENDEREÇO DA EMPRESA], neste ato representada na forma de seu contrato social.</p>
+<p><b>EMPREGADO(A):</b> <b>[NOME DO COLABORADOR]</b>, [NACIONALIDADE DO COLABORADOR], [ESTADO CIVIL DO COLABORADOR], [CARGO DO COLABORADOR], portador(a) do CPF nº <b>[CPF DO COLABORADOR]</b> e CTPS Digital nº <b>[CTPS DIGITAL DO COLABORADOR]</b>, residente e domiciliado(a) em [ENDEREÇO DO COLABORADOR].</p>
+<br>
+<p>As partes acima qualificadas, de comum acordo e com fundamento no art. 468 da Consolidação das Leis do Trabalho (CLT), na Emenda Constitucional nº 141/2026 e no Decreto nº 13.173/2026, firmam o presente <b>TERMO ADITIVO AO CONTRATO INDIVIDUAL DE TRABALHO</b>, conforme as cláusulas abaixo:</p>
+<br>
+<p><b>CLÁUSULA 1ª - DO OBJETO E DO QUADRO DE HORÁRIOS (ESCALA 5x2)</b></p>
+<p>A partir de ____/____/________ a jornada de trabalho do(a) <b>EMPREGADO(A)</b> passa a vigorar sob o regime da escala 5x2 (cinco dias de trabalho por semana e dois dias de repouso semanal remunerado), com carga horária total de ____ horas semanais, distribuída conforme a modalidade assinalada e o quadro abaixo:</p>
+<p><b>Modalidade da Escala:</b></p>
+<p>( &nbsp; ) <b>Escala Fixa:</b> Os dias trabalhados e os dias de folga seguem estritamente a tabela abaixo.</p>
+<p>( &nbsp; ) <b>Escala de Revezamento:</b> O horário diário padrão segue a tabela abaixo, podendo os dias de trabalho e as duas folgas semanais alternar conforme escala mensal previamente divulgada pelo EMPREGADOR.</p>
+<br>
+<table style="width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 6px; margin-bottom: 8px; font-size: 9pt; text-align: center;">
+  <colgroup>
+    <col style="width: 19%;" />
+    <col style="width: 14.5%;" />
+    <col style="width: 14.5%;" />
+    <col style="width: 14.5%;" />
+    <col style="width: 14.5%;" />
+    <col style="width: 23%;" />
+  </colgroup>
+  <thead>
+    <tr>
+      <th style="width: 19%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">DIA DA SEMANA</th>
+      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">ENTRADA</th>
+      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">SAÍDA INTERVALO</th>
+      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">RETORNO INTERVALO</th>
+      <th style="width: 14.5%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">SAÍDA</th>
+      <th style="width: 23%; border: 1px solid #000000; padding: 6px 4px; background-color: #f3f4f6; font-weight: bold; vertical-align: middle;">SITUAÇÃO (TRABALHO OU FOLGA)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">SEGUNDA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">TERÇA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">QUARTA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">QUINTA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">SEXTA-FEIRA</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">SÁBADO</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+    </tr>
+    <tr>
+      <td style="border: 1px solid #000000; padding: 8px 6px; text-align: left; font-weight: bold;">DOMINGO</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+      <td style="border: 1px solid #000000; padding: 8px 4px;">&nbsp;</td>
+    </tr>
+  </tbody>
+</table>
+
+[QUEBRA]
+
+<p><b>CLÁUSULA 2ª - DAS FOLGAS E DO REPOUSO SEMANAL REMUNERADO (DSR)</b></p>
+<p>Fica assegurado ao(à) <b>EMPREGADO(A)</b> o direito a 2 (dois) dias de Repouso Semanal Remunerado (folgas) por semana, cada um com duração mínima de 24 (vinte e quatro) horas consecutivas, observando-se as seguintes regras:</p>
+<p><b>1. Formato das folgas:</b></p>
+<p>( &nbsp; ) Fixas nos dias indicados na tabela da Cláusula 1ª.</p>
+<p>( &nbsp; ) Variáveis, definidas em escala mensal de revezamento divulgada previamente.</p>
+<p><b>2. Folgas aos domingos (quando houver escala de revezamento):</b> A empresa garantirá a folga aos domingos conforme a lei e a atividade da empresa, sendo:</p>
+<p style="padding-left: 16px;">• Para homens: pelo menos 1 (uma) folga aos domingos a cada 3 semanas (no comércio) ou a cada 4 semanas / 30 dias (nas demais atividades);</p>
+<p style="padding-left: 16px;">• Para mulheres: pelo menos 1 (uma) folga aos domingos a cada 15 dias.</p>
+<br>
+<p><b>CLÁUSULA 3ª - DA TRANSIÇÃO LEGAL DA CARGA HORÁRIA</b></p>
+<p>Caso a jornada definida na Cláusula 1ª esteja fixada em até 42 (quarenta e duas) horas semanais durante o período de transição constitucional (16/12/2026 a 15/12/2027), as partes reconhecem que, a partir de 16 de dezembro de 2027, o teto passará automaticamente para 40 (quarenta) horas semanais, momento em que o quadro de horários será readequado sem prejuízo salarial.</p>
+<br>
+<p><b>CLÁUSULA 4ª - DA IRREDUTIBILIDADE SALARIAL</b></p>
+<p>A adequação à escala 5x2 e a eventual redução da carga horária semanal não implicarão redução nominal ou proporcional do salário contratado ou do piso salarial da categoria.</p>
+<br>
+<p><b>CLÁUSULA 5ª - DA RATIFICAÇÃO DAS DEMAIS CLÁUSULAS</b></p>
+<p>Permanecem inalteradas todas as demais cláusulas do contrato de trabalho original que não contrariem o disposto neste Termo Aditivo.</p>
+<br>
+<p>E, por estarem justas e acordadas, as partes assinam o presente instrumento em 2 (duas) vias de igual teor e forma.</p>
+<br>
+<div style="text-align: center;">
+  <p>[CIDADE/UF], [DATA].</p>
+  <br><br>
+  <p>________________________________________</p>
+  <p><b>[NOME DA EMPRESA]</b></p>
+  <p>CNPJ: [CNPJ DA EMPRESA]</p>
+  <br><br>
+  <p>________________________________________</p>
+  <p><b>[NOME DO COLABORADOR]</b></p>
+  <p>CPF: [CPF DO COLABORADOR]</p>
+</div>`,
+    lastUsed: Date.now()
+  },
   // 1. ACORDO DE CONFIDENCIALIDADE, NÃO ALICIAMENTO E NÃO CONCORRÊNCIA (CORRIGIDO)
   {
     id: 'tpl-nda',

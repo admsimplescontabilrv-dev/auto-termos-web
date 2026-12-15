@@ -888,7 +888,7 @@ Se a action for "UPDATE_KANBAN_TASK", payload deve ter:
 - status: string (novo status)
 
 Se a action for "GENERATE_TERMO", payload deve ter:
-- termoId: string (ID obrigatório do modelo. Use UM DOS SEGUINTES: "tpl-contrato-contabil" (Contrato de Prestação de Serviços Contábeis), "tpl-nda" (Acordo Confidencialidade), "tpl-banco-horas", "tpl-etica-digital" (Política de Internet/Celular), "tpl-imagem" (Uso de Imagem), "tpl-equipamentos" (Responsabilidade de Equipamentos/Materiais), "tpl-monitoramento" (Câmeras), "tpl-veiculo" (Uso de Veículo), "tpl-epi" (EPI). Se não for nenhum desses, use "tpl-custom".)
+- termoId: string (ID obrigatório do modelo. Use UM DOS SEGUINTES: "tpl-aditivo-5x2" (Termo Aditivo ao Contrato Individual de Trabalho - Escala 5x2 / Fim da 6x1), "tpl-contrato-contabil" (Contrato de Prestação de Serviços Contábeis), "tpl-nda" (Acordo Confidencialidade), "tpl-banco-horas", "tpl-etica-digital" (Política de Internet/Celular), "tpl-imagem" (Uso de Imagem), "tpl-equipamentos" (Responsabilidade de Equipamentos/Materiais), "tpl-monitoramento" (Câmeras), "tpl-veiculo" (Uso de Veículo), "tpl-epi" (EPI). Se não for nenhum desses, use "tpl-custom".)
 - extractedData: objeto com chaves (ex: "NOME DO COLABORADOR", "CPF DO COLABORADOR", "NOME DA EMPRESA", "CNPJ DA EMPRESA", "ENDEREÇO DA EMPRESA", "TELEFONE DA EMPRESA", "EMAIL DA EMPRESA", "VEÍCULO", "PLACA DO VEÍCULO") extraídas do PDF ou do contexto da conversa. As chaves devem estar em MAIÚSCULO sem colchetes ou chaves.
 
 Sempre tente associar as entidades pedidas aos IDs dos dados disponíveis.
@@ -1095,6 +1095,7 @@ Os seguintes modelos de documento podem ser gerados automaticamente. Use o "term
 
 | termoId           | Nome do Documento                                                  |
 |--------------------|--------------------------------------------------------------------|
+| tpl-aditivo-5x2    | Termo Aditivo ao Contrato Individual de Trabalho (Escala 5x2)      |
 | tpl-nda            | Acordo de Confidencialidade, Não Aliciamento e Não Concorrência   |
 | tpl-banco-horas    | Acordo Individual de Banco de Horas                                |
 | tpl-etica-digital  | Política de Ferramentas Digitais e Conduta                         |
@@ -1315,7 +1316,7 @@ O sistema "DP - Simples Contábil" possui os seguintes módulos e campos:
    - Parâmetros: Rescisão Antecipada (Sim/Não), Calcular e Descontar INSS (Sim/Não).
 
 3. TERMOS E ACORDOS COLETIVOS/INDIVIDUAIS (GENERATE_TERMO):
-   - Modelos: tpl-contrato-contabil (Contrato de Prestação de Serviços Contábeis), tpl-nda, tpl-banco-horas, tpl-etica-digital, tpl-imagem, tpl-equipamentos, tpl-monitoramento, tpl-veiculo, tpl-epi, tpl-custom.
+   - Modelos: tpl-aditivo-5x2 (Termo Aditivo Escala 5x2 / Fim da 6x1), tpl-contrato-contabil (Contrato de Prestação de Serviços Contábeis), tpl-nda, tpl-banco-horas, tpl-etica-digital, tpl-imagem, tpl-equipamentos, tpl-monitoramento, tpl-veiculo, tpl-epi, tpl-custom.
    - Variáveis: Razão Social, CNPJ, Endereço, Cidade/UF, Nome do Colaborador, CPF, RG, Veículo/Placa, Itens/Equipamentos, Data.
 
 4. KANBAN DE DEMANDAS & LEGALIZAÇÃO (CREATE_KANBAN_TASK, UPDATE_KANBAN_TASK):

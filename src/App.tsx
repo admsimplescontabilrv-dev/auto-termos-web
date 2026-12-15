@@ -39,6 +39,8 @@ import {
   Settings,
   ChevronUp,
   ChevronDown,
+  FolderArchive,
+  Users,
 } from "lucide-react";
 import DOMPurify from "dompurify";
 import { initAuth, loginWithPassword, logout } from "./auth";
@@ -56,6 +58,16 @@ import KanbanApp from "./pages/KanbanApp";
 import { getTrimmedPdfBase64 } from "./pdfUtils";
 import { ErrorLogViewer } from "./ErrorLogViewer";
 import { isEmpresaAtivaNosModulos, sanitizeModulosResponsavel } from "./utils/empresaUtils";
+import {
+  parseFichasRegistroBatch,
+  mapCompanyBatchToTemplateData,
+  ParsedCompanyBatch,
+  formatDataExtensoPtBr,
+} from "./utils/fichaRegistroParser";
+import {
+  exportCompaniesBatchToZip,
+  CompanyExportItem,
+} from "./utils/batchZipExporter";
 
 import BancoDeHorasApp from "./pages/banco-horas/BancoDeHorasApp";
 import AlvaraApp from "./AlvaraApp";
@@ -376,6 +388,17 @@ export default function App() {
     message: string;
     type: "success" | "error";
   } | null>(null);
+
+  // Lote determinístico multiempresa (Fichas de Registro sem IA)
+  const [companyBatches, setCompanyBatches] = useState<ParsedCompanyBatch[]>([]);
+  const [selectedBatchCompanyKey, setSelectedBatchCompanyKey] = useState<string | null>(null);
+  const [batchCompanyOverrides, setBatchCompanyOverrides] = useState<
+    Record<string, { globalData: Record<string, string>; collaborators: Record<string, string>[] }>
+  >({});
+  const [isBatchParsing, setIsBatchParsing] = useState(false);
+  const [batchParseProgress, setBatchParseProgress] = useState("");
+  const [isExportingZip, setIsExportingZip] = useState(false);
+  const [zipExportProgress, setZipExportProgress] = useState("");
   const [notification, setNotification] = useState<{
     type: "success" | "error";
     message: string;
@@ -970,6 +993,14 @@ export default function App() {
     }
 
     // DP & RH
+    if (selectedBatchCompanyKey && companyBatches.length > 0) {
+      const activeCompany = companyBatches.find((c) => c.key === selectedBatchCompanyKey);
+      if (activeCompany) {
+        const termName = selectedTemplateNames.join(", ") || templateName || "Termo";
+        return `${termName} - ${activeCompany.razaoSocial}.pdf`;
+      }
+    }
+
     const collabNames: string[] = collaboratorsData
       .map((collabData, index) => {
         const nameKey = collaboratorVariables.find((v) =>
@@ -1009,6 +1040,418 @@ export default function App() {
     const termName = selectedTemplateNames[0] || templateName || "Termo";
     const collabName = collabNames[0] || "Colaborador";
     return `${termName} - ${collabName}.pdf`;
+  };
+
+  const getActiveBatchLayout = () => {
+    const allTemplates = [...DEFAULT_TEMPLATES, ...customTemplates];
+    const activeIds = batchTemplateIds.length > 0 ? batchTemplateIds : [activeTemplateId];
+    const selectedTpls = activeIds
+      .map((id) => allTemplates.find((t) => t.id === id))
+      .filter((t): t is SavedTemplate => Boolean(t));
+
+    const useAbnt =
+      selectedTpls.length > 0 && selectedTpls.every((t) => t.marginStyle === "abnt");
+    const noLetterhead =
+      selectedTpls.length > 0 && selectedTpls.every((t) => Boolean(t.noLetterhead));
+
+    return { useAbnt, noLetterhead };
+  };
+
+  const getSelectedTemplatesData = () => {
+    const currentCustomContent =
+      activeTemplateId === "tpl-custom" ? getCurrentEditorContent() : customTemplate.content;
+    const allTemplates = [...DEFAULT_TEMPLATES, ...customTemplates];
+    const activeIds = batchTemplateIds.length > 0 ? batchTemplateIds : [activeTemplateId];
+
+    return activeIds
+      .map((id) => {
+        let content = "";
+        let name = "Documento";
+
+        if (id === activeTemplateId) {
+          content = getCurrentEditorContent();
+          name =
+            activeTemplateId === "tpl-custom"
+              ? templateName
+              : allTemplates.find((t) => t.id === id)?.name || templateName || "Documento";
+        } else if (id === "tpl-custom") {
+          content = currentCustomContent;
+          name = customTemplate.name;
+        } else {
+          const tpl = allTemplates.find((t) => t.id === id);
+          if (tpl) {
+            content = tpl.content;
+            name = tpl.name;
+          }
+        }
+        return { id, name, content };
+      })
+      .filter((item) => item.content);
+  };
+
+  const buildCombinedHtmlForValues = (
+    gData: Record<string, string>,
+    cList: Record<string, string>[]
+  ) => {
+    const finalContentsData = getSelectedTemplatesData();
+    const baseCombinedText = finalContentsData
+      .map((item) => item.content)
+      .join("\n\n[QUEBRA]\n\n");
+
+    const iterators = cList.length > 0 ? cList : [{}];
+    const allDocs: string[] = [];
+    const individualDocs: {
+      collabName: string;
+      termName: string;
+      content: string;
+    }[] = [];
+
+    iterators.forEach((collabData, index) => {
+      let textForCollab = baseCombinedText;
+      const nameKey = collaboratorVariables.find((v) =>
+        v.toUpperCase().includes("NOME")
+      );
+      let collabName = `Colaborador ${index + 1}`;
+      if (nameKey && collabData[nameKey] && collabData[nameKey].trim() !== "") {
+        collabName = collabData[nameKey];
+      } else {
+        const companyName =
+          gData["RAZÃO SOCIAL DA CONTRATANTE"] ||
+          gData["NOME DA EMPRESA"] ||
+          gData["EMPRESA"] ||
+          gData["CONTRATANTE"];
+        if (companyName && companyName.trim() !== "") {
+          collabName = companyName.trim();
+        } else {
+          const firstVal = Object.values(collabData).find(
+            (val: any) => typeof val === "string" && val.trim() !== ""
+          );
+          if (firstVal) collabName = firstVal;
+        }
+      }
+
+      globalVariables.forEach((v) => {
+        const escapedKey = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`\\[${escapedKey}\\]`, "g");
+        textForCollab = textForCollab.replace(regex, gData[v] || `[${v}]`);
+      });
+
+      collaboratorVariables.forEach((v) => {
+        const escapedKey = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`\\[${escapedKey}\\]`, "g");
+        textForCollab = textForCollab.replace(regex, collabData[v] || `[${v}]`);
+      });
+
+      allDocs.push(textForCollab);
+
+      finalContentsData.forEach((tpl) => {
+        let singleContent = tpl.content;
+        globalVariables.forEach((v) => {
+          const escapedKey = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const regex = new RegExp(`\\[${escapedKey}\\]`, "g");
+          singleContent = singleContent.replace(regex, gData[v] || `[${v}]`);
+        });
+        collaboratorVariables.forEach((v) => {
+          const escapedKey = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          const regex = new RegExp(`\\[${escapedKey}\\]`, "g");
+          singleContent = singleContent.replace(regex, collabData[v] || `[${v}]`);
+        });
+        individualDocs.push({
+          collabName,
+          termName: tpl.name,
+          content: singleContent,
+        });
+      });
+    });
+
+    return {
+      finalText: allDocs.join("\n\n[QUEBRA]\n\n"),
+      individualDocs,
+    };
+  };
+
+  const getResolvedDataForBatchCompany = (company: ParsedCompanyBatch) => {
+    if (company.key === selectedBatchCompanyKey) {
+      return { globalData: globalFormData, collaborators: collaboratorsData };
+    }
+    const savedOverride = batchCompanyOverrides[company.key];
+    if (savedOverride) {
+      return savedOverride;
+    }
+    const baseDate: Record<string, string> = {};
+    if (globalFormData["DATA"]?.trim()) {
+      baseDate["DATA"] = globalFormData["DATA"];
+    } else {
+      baseDate["DATA"] = formatDataExtensoPtBr();
+    }
+    return mapCompanyBatchToTemplateData(
+      company,
+      globalVariables,
+      collaboratorVariables,
+      baseDate
+    );
+  };
+
+  const handleSelectBatchCompany = (companyKey: string, alsoRegeneratePreview = false) => {
+    const targetCompany = companyBatches.find((c) => c.key === companyKey);
+    if (!targetCompany) return;
+
+    // Salva alterações feitas na empresa anterior
+    if (selectedBatchCompanyKey && selectedBatchCompanyKey !== companyKey) {
+      setBatchCompanyOverrides((prev) => ({
+        ...prev,
+        [selectedBatchCompanyKey]: {
+          globalData: globalFormData,
+          collaborators: collaboratorsData,
+        },
+      }));
+    }
+
+    const existingOverride = batchCompanyOverrides[companyKey];
+    const resolved =
+      existingOverride ||
+      mapCompanyBatchToTemplateData(
+        targetCompany,
+        globalVariables,
+        collaboratorVariables,
+        {
+          DATA: globalFormData["DATA"]?.trim()
+            ? globalFormData["DATA"]
+            : formatDataExtensoPtBr(),
+        }
+      );
+
+    setSelectedBatchCompanyKey(companyKey);
+    setGlobalFormData(resolved.globalData);
+    setCollaboratorsData(resolved.collaborators.length > 0 ? resolved.collaborators : [{}]);
+
+    if (alsoRegeneratePreview) {
+      const { finalText, individualDocs } = buildCombinedHtmlForValues(
+        resolved.globalData,
+        resolved.collaborators
+      );
+      setGeneratedDoc(finalText);
+      setGeneratedDocsList(individualDocs);
+    }
+  };
+
+  const handleBatchFichaUpload = async (
+    e: React.ChangeEvent<HTMLInputElement> | React.DragEvent<HTMLLabelElement>
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    let fileList: FileList | null = null;
+    if ("dataTransfer" in e) {
+      fileList = e.dataTransfer.files;
+    } else {
+      fileList = e.target.files;
+    }
+
+    if (!fileList || fileList.length === 0) return;
+
+    const pdfFiles = Array.from(fileList).filter(
+      (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
+    );
+
+    if (pdfFiles.length === 0) {
+      setExtractStatus({
+        type: "error",
+        message: "Selecione ao menos um arquivo PDF de Ficha de Registro.",
+      });
+      return;
+    }
+
+    setIsBatchParsing(true);
+    setExtractStatus(null);
+    setBatchParseProgress(`Iniciando leitura de ${pdfFiles.length} arquivo(s)...`);
+
+    try {
+      const result = await parseFichasRegistroBatch(pdfFiles, (progress) => {
+        setBatchParseProgress(
+          `Lendo ${progress.currentFile} — pág. ${progress.page}/${progress.totalPagesInFile} (${progress.employeesFound} funcionário(s))`
+        );
+      });
+
+      if (result.companies.length === 0 || result.totalEmployeesExtracted === 0) {
+        setExtractStatus({
+          type: "error",
+          message:
+            "Nenhuma Ficha de Registro padrão encontrada nos PDFs enviados. Verifique se os arquivos são do modelo 'REGISTRO DE EMPREGADO'.",
+        });
+        return;
+      }
+
+      // Mescla com empresas já carregadas no lote atual sem duplicar CPF
+      const mergedMap = new Map<string, ParsedCompanyBatch>();
+      companyBatches.forEach((comp) => {
+        mergedMap.set(comp.key, {
+          ...comp,
+          employees: [...comp.employees],
+        });
+      });
+
+      result.companies.forEach((incoming) => {
+        const existing = mergedMap.get(incoming.key);
+        if (!existing) {
+          mergedMap.set(incoming.key, incoming);
+        } else {
+          const existingCpfs = new Set(
+            existing.employees.map((emp) => emp.cpf.replace(/\D/g, "") || emp.nome.toLowerCase())
+          );
+          incoming.employees.forEach((emp) => {
+            const empId = emp.cpf.replace(/\D/g, "") || emp.nome.toLowerCase();
+            if (!existingCpfs.has(empId)) {
+              existing.employees.push(emp);
+              existingCpfs.add(empId);
+            }
+          });
+        }
+      });
+
+      const mergedCompanies = Array.from(mergedMap.values()).sort((a, b) =>
+        a.razaoSocial.localeCompare(b.razaoSocial, "pt-BR")
+      );
+
+      setCompanyBatches(mergedCompanies);
+
+      // Seleciona a primeira empresa automaticamente se nenhuma estiver selecionada ou atualiza a atual
+      const targetKey =
+        selectedBatchCompanyKey && mergedMap.has(selectedBatchCompanyKey)
+          ? selectedBatchCompanyKey
+          : mergedCompanies[0].key;
+      const targetCompany = mergedCompanies.find((c) => c.key === targetKey) || mergedCompanies[0];
+
+      const mapped = mapCompanyBatchToTemplateData(
+        targetCompany,
+        globalVariables,
+        collaboratorVariables,
+        {
+          DATA: globalFormData["DATA"]?.trim()
+            ? globalFormData["DATA"]
+            : formatDataExtensoPtBr(),
+        }
+      );
+
+      setSelectedBatchCompanyKey(targetCompany.key);
+      setGlobalFormData(mapped.globalData);
+      setCollaboratorsData(mapped.collaborators.length > 0 ? mapped.collaborators : [{}]);
+
+      const totalEmp = mergedCompanies.reduce((acc, c) => acc + c.employees.length, 0);
+      setExtractStatus({
+        type: "success",
+        message: `✓ Extração direta sem IA concluída: ${mergedCompanies.length} empresa(s) e ${totalEmp} funcionário(s) carregado(s) (${result.totalPagesScanned} pág. lidas).`,
+      });
+    } catch (err: any) {
+      console.error("Erro ao processar lote de Fichas de Registro:", err);
+      setExtractStatus({
+        type: "error",
+        message: `Erro ao ler PDFs em lote: ${err?.message || "Falha na leitura do arquivo."}`,
+      });
+    } finally {
+      setIsBatchParsing(false);
+      setBatchParseProgress("");
+      if (!("dataTransfer" in e) && e.target) {
+        e.target.value = "";
+      }
+    }
+  };
+
+  const handlePrintCompanyDirect = (company: ParsedCompanyBatch) => {
+    const resolved = getResolvedDataForBatchCompany(company);
+    const { finalText } = buildCombinedHtmlForValues(
+      resolved.globalData,
+      resolved.collaborators
+    );
+    const selectedTpls = getSelectedTemplatesData();
+    const termTitle = selectedTpls.map((t) => t.name).join(", ") || templateName || "Termo Aditivo";
+    handlePrintIndividual({
+      collabName: company.razaoSocial,
+      termName: termTitle,
+      content: finalText,
+    });
+  };
+
+  const handleDownloadBatchZip = async () => {
+    if (companyBatches.length === 0 || isExportingZip) return;
+
+    setIsExportingZip(true);
+    setZipExportProgress("Preparando arquivos por empresa...");
+
+    try {
+      const { useAbnt, noLetterhead } = getActiveBatchLayout();
+      const selectedTpls = getSelectedTemplatesData();
+      const docPrefix =
+        selectedTpls.length === 1 && selectedTpls[0].id === "tpl-aditivo-5x2"
+          ? "Termo Aditivo 5x2"
+          : selectedTpls.map((t) => t.name).join(" - ") || templateName || "Termo";
+
+      let letterheadUrl = letterheadImage;
+      if (
+        letterheadUrl &&
+        !letterheadUrl.startsWith("http") &&
+        !letterheadUrl.startsWith("data:")
+      ) {
+        letterheadUrl =
+          window.location.origin +
+          (letterheadUrl.startsWith("/") ? "" : "/") +
+          letterheadUrl;
+      }
+
+      const items: CompanyExportItem[] = companyBatches.map((company) => {
+        const resolved = getResolvedDataForBatchCompany(company);
+        const { finalText } = buildCombinedHtmlForValues(
+          resolved.globalData,
+          resolved.collaborators
+        );
+        return {
+          companyName: company.razaoSocial,
+          cnpj: company.cnpj,
+          employeeCount: resolved.collaborators.length,
+          htmlContent: finalText,
+        };
+      });
+
+      await exportCompaniesBatchToZip(
+        items,
+        {
+          docPrefix,
+          zipFileName: `${docPrefix} - Por Empresa`,
+          useAbnt,
+          noLetterhead,
+          letterheadUrl,
+        },
+        (progress) => {
+          setZipExportProgress(
+            `Gerando empresa ${progress.companyIndex}/${progress.totalCompanies}: ${progress.companyName} (pág. ${progress.page}/${progress.totalPages})`
+          );
+        }
+      );
+
+      setNotification({
+        type: "success",
+        message: `ZIP gerado com sucesso (${items.length} empresa(s))!`,
+        visible: true,
+      });
+      setTimeout(
+        () => setNotification((prev) => ({ ...prev, visible: false })),
+        4000
+      );
+    } catch (err: any) {
+      console.error("Erro ao gerar ZIP por empresa:", err);
+      setNotification({
+        type: "error",
+        message: `Erro ao gerar ZIP: ${err?.message || "Tente novamente."}`,
+        visible: true,
+      });
+      setTimeout(
+        () => setNotification((prev) => ({ ...prev, visible: false })),
+        5000
+      );
+    } finally {
+      setIsExportingZip(false);
+      setZipExportProgress("");
+    }
   };
 
   const generateFinalDocument = () => {
@@ -1139,10 +1582,26 @@ export default function App() {
 
   const [isIndividualModalOpen, setIsIndividualModalOpen] = useState(false);
   const [groupingMode, setGroupingMode] = useState<
-    "select" | "individual" | "by_collab" | "by_term"
+    "select" | "individual" | "by_collab" | "by_term" | "by_company"
   >("select");
 
   const getGroupedDocsList = () => {
+    if (groupingMode === "by_company") {
+      const selectedTpls = getSelectedTemplatesData();
+      const termTitle = selectedTpls.map((t) => t.name).join(", ") || templateName || "Termo";
+      return companyBatches.map((company) => {
+        const resolved = getResolvedDataForBatchCompany(company);
+        const { finalText } = buildCombinedHtmlForValues(
+          resolved.globalData,
+          resolved.collaborators
+        );
+        return {
+          collabName: company.razaoSocial,
+          termName: `${termTitle} (${resolved.collaborators.length} funcionário(s))`,
+          content: finalText,
+        };
+      });
+    }
     if (groupingMode === "individual") {
       return generatedDocsList;
     }
@@ -1218,6 +1677,15 @@ export default function App() {
         letterheadSrc;
     }
 
+    const { useAbnt, noLetterhead } = getActiveBatchLayout();
+    const effectiveLetterhead = noLetterhead ? "" : letterheadSrc;
+    const contentPaddingStyle = useAbnt
+      ? "30mm 20mm 20mm 30mm"
+      : "72mm 25mm 50mm 25mm";
+    const contentPaddingClass = useAbnt
+      ? "pt-[30mm] pr-[20mm] pb-[20mm] pl-[30mm]"
+      : "px-[25mm] pt-[72mm] pb-[50mm]";
+
     const pagesHtml = doc.content
       .split(/<[^>]*>\s*\[QUEBRA\]\s*<\/[^>]*>|\[QUEBRA\]/i)
       .filter((pageContent) => pageContent.trim() !== "")
@@ -1225,13 +1693,13 @@ export default function App() {
         (pageContent) => `
         <div class="page-container bg-white rounded-none w-[210mm] min-h-[297mm] overflow-hidden relative" style="width: 210mm; min-height: 297mm; position: relative; overflow: hidden; page-break-after: always; break-after: page;">
           ${
-            letterheadSrc
+            effectiveLetterhead
               ? `
-            <div class="absolute inset-0 z-0 pointer-events-none" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background-image: url('${letterheadSrc}'); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact;"></div>
+            <div class="absolute inset-0 z-0 pointer-events-none" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; background-image: url('${effectiveLetterhead}'); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact;"></div>
           `
               : ""
           }
-          <div class="relative z-10 px-[25mm] pt-[72mm] pb-[50mm] text-black text-[10.5pt] font-serif leading-[1.5] h-full flex flex-col" style="position: relative; z-index: 10; padding: 72mm 25mm 50mm 25mm;">
+          <div class="relative z-10 ${contentPaddingClass} text-black text-[10.5pt] font-serif leading-[1.5] h-full flex flex-col" style="position: relative; z-index: 10; padding: ${contentPaddingStyle};">
              <div class="flex-1 text-justify doc-content">
                ${pageContent}
              </div>
@@ -1440,6 +1908,11 @@ export default function App() {
     const emptyCollab: Record<string, string> = {};
     collaboratorVariables.forEach((v) => (emptyCollab[v] = ""));
     setCollaboratorsData([emptyCollab]);
+    setCompanyBatches([]);
+    setSelectedBatchCompanyKey(null);
+    setBatchCompanyOverrides({});
+    setBatchParseProgress("");
+    setExtractStatus(null);
     setStep(2);
   };
 
@@ -2756,7 +3229,9 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                                     {tpl.name}
                                   </p>
                                   <span className="text-[10px] text-slate-500 tracking-widest mt-1 block">
-                                    PADRÃO DP & RH
+                                    {tpl.marginStyle === "abnt" && tpl.noLetterhead
+                                      ? "PADRÃO ABNT • SEM TIMBRADO"
+                                      : "PADRÃO DP & RH"}
                                   </span>
                                 </button>
                                 <div className="flex items-center pr-2">
@@ -3354,47 +3829,194 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                           )}
                         </label>
                       ) : (
-                        <label
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                          }}
-                          onDrop={handlePdfUpload}
-                          className={`relative w-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 transition-all duration-300 overflow-hidden ${
-                            isExtracting
-                              ? "border-[#845a27] bg-slate-950 opacity-80 cursor-wait"
-                              : "border-indigo-500 bg-slate-950 hover:bg-slate-900 hover:border-indigo-500 cursor-pointer"
-                          }`}
-                        >
-                          <input
-                            type="file"
-                            accept=".pdf"
-                            onChange={handlePdfUpload}
-                            disabled={isExtracting}
-                            className="hidden"
-                          />
-                          {isExtracting ? (
-                            <>
-                              <Loader2 className="w-10 h-10 animate-spin mb-4 text-indigo-400" />
-                              <h3 className="text-slate-200 font-serif text-lg tracking-wider mb-2">
-                                Analisando relatório com IA...
-                              </h3>
-                              <p className="text-slate-500 text-sm">
-                                Isso pode levar alguns segundos.
-                              </p>
-                            </>
-                          ) : (
-                            <>
-                              <Upload className="w-10 h-10 text-indigo-400 mb-4" />
-                              <h3 className="font-serif text-lg tracking-wider mb-2 text-indigo-400">
-                                Carregar Relatório Admissional (PDF)
-                              </h3>
-                              <p className="text-slate-500 text-sm">
-                                Arraste ou clique para selecionar o PDF
-                              </p>
-                            </>
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* UPLOAD EM LOTE SEM IA (FICHAS DE REGISTRO) */}
+                            <label
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                              onDrop={handleBatchFichaUpload}
+                              className={`relative w-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 overflow-hidden text-center ${
+                                isBatchParsing
+                                  ? "border-emerald-500 bg-slate-950 opacity-85 cursor-wait"
+                                  : "border-emerald-500/80 bg-slate-950 hover:bg-slate-900 hover:border-emerald-400 cursor-pointer"
+                              }`}
+                            >
+                              <input
+                                type="file"
+                                accept=".pdf"
+                                multiple
+                                onChange={handleBatchFichaUpload}
+                                className="hidden"
+                              />
+                              {isBatchParsing ? (
+                                <>
+                                  <Loader2 className="w-9 h-9 animate-spin mb-3 text-emerald-400" />
+                                  <h3 className="text-slate-200 font-serif text-base tracking-wider mb-1">
+                                    Extraindo Fichas em Lote (Sem IA)...
+                                  </h3>
+                                  <p className="text-emerald-400/90 text-xs">
+                                    {batchParseProgress || "Lendo páginas..."}
+                                  </p>
+                                </>
+                              ) : (
+                                <>
+                                  <Users className="w-9 h-9 text-emerald-400 mb-3" />
+                                  <h3 className="font-serif text-base tracking-wider mb-1 text-emerald-400">
+                                    Fichas de Registro em Lote (Sem IA)
+                                  </h3>
+                                  <p className="text-slate-400 text-xs">
+                                    Envie 1 PDF multipáginas ou vários PDFs de várias empresas. Extração direta por campo e agrupamento por empresa.
+                                  </p>
+                                </>
+                              )}
+                            </label>
+
+                            {/* UPLOAD INDIVIDUAL COM IA (EXISTENTE) */}
+                            <label
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                              onDrop={handlePdfUpload}
+                              className={`relative w-full border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 overflow-hidden text-center ${
+                                isExtracting
+                                  ? "border-[#845a27] bg-slate-950 opacity-80 cursor-wait"
+                                  : "border-indigo-500/70 bg-slate-950 hover:bg-slate-900 hover:border-indigo-400 cursor-pointer"
+                              }`}
+                            >
+                              <input
+                                type="file"
+                                accept=".pdf"
+                                onChange={handlePdfUpload}
+                                className="hidden"
+                              />
+                              {isExtracting ? (
+                                <>
+                                  <Loader2 className="w-9 h-9 animate-spin mb-3 text-indigo-400" />
+                                  <h3 className="text-slate-200 font-serif text-base tracking-wider mb-1">
+                                    Analisando relatório com IA...
+                                  </h3>
+                                  <p className="text-slate-500 text-xs">
+                                    Isso pode levar alguns segundos.
+                                  </p>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-9 h-9 text-indigo-400 mb-3" />
+                                  <h3 className="font-serif text-base tracking-wider mb-1 text-indigo-400">
+                                    Relatório Admissional (PDF com IA)
+                                  </h3>
+                                  <p className="text-slate-400 text-xs">
+                                    Arraste ou clique para extração assistida por IA de um relatório individual.
+                                  </p>
+                                </>
+                              )}
+                            </label>
+                          </div>
+
+                          {/* PAINEL DE EMPRESAS AGRUPADAS NO LOTE */}
+                          {companyBatches.length > 0 && (
+                            <div className="bg-slate-950 border border-emerald-500/40 rounded-xl p-5 space-y-4">
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                                <div>
+                                  <h3 className="text-emerald-400 font-serif text-sm tracking-widest uppercase font-bold flex items-center gap-2">
+                                    <Building2 className="w-4 h-4" />
+                                    <span>
+                                      Empresas no Lote ({companyBatches.length} empresa
+                                      {companyBatches.length > 1 ? "s" : ""} •{" "}
+                                      {companyBatches.reduce((sum, c) => sum + c.employees.length, 0)}{" "}
+                                      funcionário(s))
+                                    </span>
+                                  </h3>
+                                  <p className="text-slate-400 text-xs mt-0.5">
+                                    Clique em uma empresa para revisar/gerar o PDF dela, ou baixe todas separadas em ZIP.
+                                  </p>
+                                </div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <button
+                                    type="button"
+                                    onClick={handleDownloadBatchZip}
+                                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold tracking-wider px-4 py-2 rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
+                                  >
+                                    {isExportingZip ? (
+                                      <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                      <FolderArchive className="w-4 h-4" />
+                                    )}
+                                    <span>
+                                      {isExportingZip
+                                        ? "GERANDO ZIP..."
+                                        : "BAIXAR ZIP POR EMPRESA"}
+                                    </span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCompanyBatches([]);
+                                      setSelectedBatchCompanyKey(null);
+                                      setBatchCompanyOverrides({});
+                                    }}
+                                    className="text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors cursor-pointer"
+                                  >
+                                    Limpar Lote
+                                  </button>
+                                </div>
+                              </div>
+
+                              {isExportingZip && zipExportProgress && (
+                                <div className="bg-emerald-950/50 border border-emerald-500/30 rounded-lg px-3 py-2 text-xs text-emerald-300 flex items-center gap-2">
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                  <span>{zipExportProgress}</span>
+                                </div>
+                              )}
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto custom-scrollbar pr-1">
+                                {companyBatches.map((comp) => {
+                                  const isSelected = comp.key === selectedBatchCompanyKey;
+                                  return (
+                                    <div
+                                      key={comp.key}
+                                      onClick={() => handleSelectBatchCompany(comp.key)}
+                                      className={`rounded-lg p-3 border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                                        isSelected
+                                          ? "bg-emerald-950/35 border-emerald-500 text-white"
+                                          : "bg-slate-900/70 border-slate-800 hover:border-slate-600 text-slate-300"
+                                      }`}
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-bold truncate" title={comp.razaoSocial}>
+                                          {comp.razaoSocial}
+                                        </p>
+                                        <p className="text-[11px] text-slate-400 mt-0.5">
+                                          {comp.cnpj || "CNPJ não informado"} •{" "}
+                                          <span className="text-emerald-400 font-semibold">
+                                            {comp.employees.length} func.
+                                          </span>
+                                        </p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleSelectBatchCompany(comp.key);
+                                          handlePrintCompanyDirect(comp);
+                                        }}
+                                        className="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer"
+                                        title={`Gerar PDF consolidado de ${comp.razaoSocial}`}
+                                      >
+                                        <Download className="w-3.5 h-3.5" />
+                                        <span>PDF</span>
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
                           )}
-                        </label>
+                        </div>
                       )}
                       {extractStatus && (
                         <div
@@ -3630,6 +4252,48 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                     Exportar
                   </h2>
 
+                  {/* Seletor rápido de empresa + ZIP por Empresa quando há lote importado */}
+                  {companyBatches.length > 0 && !(selectedSubgrupo === "GERAL" || selectedSubgrupo === "CONTRATOS") && (
+                    <div className="bg-slate-900 border border-emerald-500/40 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold tracking-widest uppercase text-emerald-400 flex items-center gap-1.5">
+                          <Building2 className="w-3.5 h-3.5" />
+                          <span>Empresas ({companyBatches.length})</span>
+                        </span>
+                      </div>
+                      <select
+                        value={selectedBatchCompanyKey || ""}
+                        onChange={(e) => handleSelectBatchCompany(e.target.value, true)}
+                        className="w-full bg-slate-950 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500"
+                      >
+                        {companyBatches.map((c) => (
+                          <option key={c.key} value={c.key}>
+                            {c.razaoSocial} ({c.employees.length} func.)
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleDownloadBatchZip}
+                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-3 py-2.5 text-xs font-bold tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        {isExportingZip ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <FolderArchive className="w-4 h-4" />
+                        )}
+                        <span>
+                          {isExportingZip ? "GERANDO ZIP..." : "BAIXAR ZIP POR EMPRESA"}
+                        </span>
+                      </button>
+                      {isExportingZip && zipExportProgress && (
+                        <p className="text-[11px] text-emerald-300 leading-snug">
+                          {zipExportProgress}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   {!(selectedSubgrupo === "GERAL" || selectedSubgrupo === "CONTRATOS") && (
                     <button
                       onClick={() => {
@@ -3646,7 +4310,9 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                           BAIXAR SEPARADOS
                         </h3>
                         <p className="text-[10px] text-indigo-200 tracking-widest uppercase mt-1">
-                          Por Empregado/Termo
+                          {companyBatches.length > 0
+                            ? "Por Empresa / Empregado"
+                            : "Por Empregado/Termo"}
                         </p>
                       </div>
                     </button>
@@ -3655,8 +4321,7 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                   <button
                     id="btn-download-pdf"
                     onClick={handlePrint}
-                    disabled={isGeneratingPdf}
-                    className="bg-slate-900 border border-slate-700/50 hover:bg-slate-800 rounded-xl p-5 flex items-center space-x-4 transition-all group shadow-black/20 shadow-lg text-left disabled:opacity-50 disabled:cursor-wait"
+                    className="bg-slate-900 border border-slate-700/50 hover:bg-slate-800 rounded-xl p-5 flex items-center space-x-4 transition-all group shadow-black/20 shadow-lg text-left cursor-pointer"
                   >
                     <div className="p-3 border border-slate-700/50 rounded-lg text-slate-400 group-hover:text-indigo-400 group-hover:border-indigo-500 transition-colors">
                       {isGeneratingPdf ? (
@@ -3669,6 +4334,8 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                       <h3 className="text-white font-bold tracking-wide">
                         {isGeneratingPdf
                           ? "GERANDO PDF..."
+                          : companyBatches.length > 0
+                          ? "BAIXAR PDF DA EMPRESA"
                           : "BAIXAR PDF ÚNICO"}
                       </h3>
                       <p className="text-[10px] text-slate-400 tracking-widest uppercase mt-1">
@@ -3715,49 +4382,65 @@ ${error instanceof Error ? error.stack : "N/A"}`,
                 </aside>
 
                 {/* Right Area: Document A4 Preview */}
-                <div className="flex-1 flex flex-col items-center overflow-x-auto overflow-y-auto pb-10 pt-4 print:pt-0 print:pb-0 print:overflow-visible relative custom-scrollbar space-y-8">
-                  <div
-                    id="document-print-area"
-                    className="flex flex-col space-y-8 print:space-y-0 items-center transform scale-[0.6] sm:scale-[0.8] md:scale-[0.9] lg:scale-100 origin-top w-full md:w-auto"
-                  >
-                    {generatedDoc
-                      .split(/<[^>]*>\s*\[QUEBRA\]\s*<\/[^>]*>|\[QUEBRA\]/i)
-                      .filter((pageContent) => pageContent.trim() !== "")
-                      .map((pageContent, index) => (
-                        <div
-                          key={index}
-                          className="page-container bg-white shadow-2xl max-w-full rounded-sm relative print:shadow-none print:rounded-none w-[210mm] min-h-[297mm] print:h-[297mm] shrink-0 overflow-hidden border border-[#110408]/30 print:border-none print:break-after-page"
-                        >
-                          {/* Background Letterhead Image */}
-                          {letterheadImage && (
-                            <div
-                              className="absolute inset-0 z-0 pointer-events-none"
-                              style={{
-                                backgroundImage: `url(${letterheadImage})`,
-                                backgroundSize: "100% 100%",
-                                backgroundPosition: "center",
-                                backgroundRepeat: "no-repeat",
-                                WebkitPrintColorAdjust: "exact",
-                                printColorAdjust: "exact",
-                              }}
-                            />
-                          )}
+                {(() => {
+                  const { useAbnt, noLetterhead } = getActiveBatchLayout();
+                  const showLetterhead = !noLetterhead && Boolean(letterheadImage);
+                  const paddingInline = useAbnt
+                    ? "30mm 20mm 20mm 30mm"
+                    : "72mm 25mm 50mm 25mm";
+                  const paddingClass = useAbnt
+                    ? "pt-[30mm] pr-[20mm] pb-[20mm] pl-[30mm]"
+                    : "px-[25mm] pt-[72mm] pb-[50mm]";
 
-                          {/* Document Content Layer */}
-                          <div className="relative z-10 px-[25mm] pt-[72mm] pb-[50mm] text-black text-[10.5pt] font-serif leading-[1.5] h-full flex flex-col">
+                  return (
+                    <div className="flex-1 flex flex-col items-center overflow-x-auto overflow-y-auto pb-10 pt-4 print:pt-0 print:pb-0 print:overflow-visible relative custom-scrollbar space-y-8">
+                      <div
+                        id="document-print-area"
+                        className="flex flex-col space-y-8 print:space-y-0 items-center transform scale-[0.6] sm:scale-[0.8] md:scale-[0.9] lg:scale-100 origin-top w-full md:w-auto"
+                      >
+                        {generatedDoc
+                          .split(/<[^>]*>\s*\[QUEBRA\]\s*<\/[^>]*>|\[QUEBRA\]/i)
+                          .filter((pageContent) => pageContent.trim() !== "")
+                          .map((pageContent, index) => (
                             <div
-                              className="flex-1 text-justify doc-content"
-                              dangerouslySetInnerHTML={{
-                                __html: DOMPurify.sanitize(
-                                  pageContent.trim() || "&nbsp;",
-                                ),
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                </div>
+                              key={index}
+                              className="page-container bg-white shadow-2xl max-w-full rounded-sm relative print:shadow-none print:rounded-none w-[210mm] min-h-[297mm] print:h-[297mm] shrink-0 overflow-hidden border border-[#110408]/30 print:border-none print:break-after-page"
+                            >
+                              {/* Background Letterhead Image */}
+                              {showLetterhead && (
+                                <div
+                                  className="absolute inset-0 z-0 pointer-events-none"
+                                  style={{
+                                    backgroundImage: `url(${letterheadImage})`,
+                                    backgroundSize: "100% 100%",
+                                    backgroundPosition: "center",
+                                    backgroundRepeat: "no-repeat",
+                                    WebkitPrintColorAdjust: "exact",
+                                    printColorAdjust: "exact",
+                                  }}
+                                />
+                              )}
+
+                              {/* Document Content Layer */}
+                              <div
+                                className={`relative z-10 ${paddingClass} text-black text-[10.5pt] font-serif leading-[1.5] h-full flex flex-col`}
+                                style={{ padding: paddingInline }}
+                              >
+                                <div
+                                  className="flex-1 text-justify doc-content"
+                                  dangerouslySetInnerHTML={{
+                                    __html: DOMPurify.sanitize(
+                                      pageContent.trim() || "&nbsp;",
+                                    ),
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </main>
@@ -3843,6 +4526,16 @@ ${error instanceof Error ? error.stack : "N/A"}`,
           margin-bottom: 1px;
         }
 
+        .doc-content table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+
+        .doc-content th,
+        .doc-content td {
+          border: 1px solid #000000;
+        }
+
         @media print {
           ${modulo === "banco-horas" ? "@page { margin: 8mm; size: A4 landscape; }" : "@page { margin: 0; size: A4 portrait; }"}
           body { 
@@ -3891,6 +4584,20 @@ ${error instanceof Error ? error.stack : "N/A"}`,
             <div className="p-6 overflow-y-auto custom-scrollbar flex-1">
               {groupingMode === "select" ? (
                 <div className="grid grid-cols-1 gap-4">
+                  {companyBatches.length > 0 && (
+                    <button
+                      onClick={() => setGroupingMode("by_company")}
+                      className="flex flex-col text-left bg-emerald-950/30 border border-emerald-500/60 hover:border-emerald-400 hover:bg-emerald-950/50 p-5 rounded-xl transition-all"
+                    >
+                      <span className="text-emerald-300 font-bold text-sm">
+                        Acumulado por Empresa ({companyBatches.length} empresa
+                        {companyBatches.length > 1 ? "s" : ""})
+                      </span>
+                      <span className="text-slate-300 text-xs mt-1">
+                        1 PDF consolidado para cada Empresa (contendo todos os funcionários dela).
+                      </span>
+                    </button>
+                  )}
                   <button
                     onClick={() => setGroupingMode("individual")}
                     className="flex flex-col text-left bg-slate-950 border border-slate-800 hover:border-indigo-500 hover:bg-slate-900 p-5 rounded-xl transition-all"
