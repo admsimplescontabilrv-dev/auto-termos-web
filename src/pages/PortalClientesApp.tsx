@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   AlertTriangle,
   FileSignature,
@@ -102,6 +102,64 @@ function printHtmlViaIframe(htmlContent: string) {
       }, 1500);
     }
   }, 400);
+}
+
+function ScaledA4Preview({
+  baseWidth,
+  children,
+}: {
+  baseWidth: number;
+  children: React.ReactNode;
+}) {
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  const [scaledHeight, setScaledHeight] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+
+    const update = () => {
+      const avail = outer.clientWidth;
+      if (!avail) return;
+      const nextScale = Math.min(1, avail / baseWidth);
+      setScale(nextScale);
+      const naturalHeight = inner.offsetHeight;
+      if (naturalHeight > 0) {
+        setScaledHeight(Math.ceil(naturalHeight * nextScale));
+      }
+    };
+
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(outer);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [baseWidth]);
+
+  return (
+    <div
+      ref={outerRef}
+      className="relative w-full overflow-hidden"
+      style={{ height: scaledHeight ? `${scaledHeight}px` : undefined }}
+    >
+      <div
+        ref={innerRef}
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: '50%',
+          width: `${baseWidth}px`,
+          transform: scale < 1 ? `translateX(-50%) scale(${scale})` : 'translateX(-50%)',
+          transformOrigin: 'top center',
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export default function PortalClientesApp() {
@@ -517,12 +575,24 @@ export default function PortalClientesApp() {
     const printEl = document.getElementById('portal-recibo-print-area');
     if (!printEl) return;
     setIsExportingReciboPdf(true);
+    let tempHost: HTMLDivElement | null = null;
     try {
       const mesRef = (dadosEmpresa.geracaoEmLote ? 'LOTE' : dadosEmpresa.mesAno || 'MES').replace(/\//g, '-');
       const nomeSlug = (dadosFuncionario.nome?.trim() || 'FUNCIONARIO')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9]+/g, '_');
+
+      // Clona fora da tela sem transform scale para garantir PDF A4 em resolução 1:1 no mobile
+      tempHost = document.createElement('div');
+      tempHost.style.position = 'fixed';
+      tempHost.style.left = '-10000px';
+      tempHost.style.top = '0';
+      tempHost.style.width = '760px';
+      tempHost.style.backgroundColor = '#ffffff';
+      const clone = printEl.cloneNode(true) as HTMLElement;
+      tempHost.appendChild(clone);
+      document.body.appendChild(tempHost);
 
       const opt = {
         margin: [5, 5, 5, 5] as [number, number, number, number],
@@ -533,12 +603,15 @@ export default function PortalClientesApp() {
         pagebreak: { mode: ['css', 'legacy'] },
       };
 
-      await html2pdf().set(opt).from(printEl).save();
+      await html2pdf().set(opt).from(clone).save();
       showToast('Recibo em PDF baixado com sucesso!', 'success');
     } catch (err) {
       console.error('Erro ao baixar recibo PDF:', err);
       showToast('Erro ao gerar PDF direto. Use o botão Imprimir / Salvar PDF.', 'error');
     } finally {
+      if (tempHost && document.body.contains(tempHost)) {
+        document.body.removeChild(tempHost);
+      }
       setIsExportingReciboPdf(false);
     }
   };
@@ -548,7 +621,7 @@ export default function PortalClientesApp() {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-xl border flex items-center gap-3 shadow-2xl transition-all ${
+          className={`fixed top-3 left-3 right-3 sm:top-5 sm:left-auto sm:right-5 sm:max-w-md z-50 px-4 py-3 rounded-xl border flex items-center gap-3 shadow-2xl transition-all ${
             toast.type === 'success'
               ? 'bg-slate-900 border-emerald-500/70 text-emerald-400'
               : 'bg-slate-900 border-red-500/70 text-red-400'
@@ -565,76 +638,78 @@ export default function PortalClientesApp() {
 
       {/* Top Bar — Padrão DP - Simples Contábil */}
       <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <img
               src={getAssetUrl('logo.png')}
               alt="Simples Assessoria"
-              className="h-9 w-9 object-contain shrink-0"
+              className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = 'none';
               }}
             />
-            <div>
-              <h1 className="text-sm sm:text-base font-bold text-white uppercase tracking-tight leading-tight">
+            <div className="min-w-0">
+              <h1 className="text-xs sm:text-base font-bold text-white uppercase tracking-tight leading-tight truncate">
                 Simples Assessoria — Departamento Pessoal
               </h1>
-              <p className="text-xs text-slate-400">
-                Portal de Modelos e Documentos Trabalhistas para Clientes
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
+                Portal de Modelos e Documentos Trabalhistas
               </p>
             </div>
           </div>
 
-          {/* Seletor de Módulos (Padrão ReciboApp) */}
-          <nav className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto">
+          {/* Seletor de Módulos (3 colunas no mobile, inline no desktop — sem corte) */}
+          <nav className="grid grid-cols-3 md:flex items-center gap-1 sm:gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 w-full md:w-auto">
             <button
               type="button"
               onClick={() => setAbaAtiva('advertencia')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wide transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer ${
                 abaAtiva === 'advertencia'
                   ? 'bg-indigo-600 text-white shadow'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'
               }`}
             >
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              Advertência
+              <AlertTriangle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="truncate">Advertência</span>
             </button>
             <button
               type="button"
               onClick={() => setAbaAtiva('demissao')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wide transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer ${
                 abaAtiva === 'demissao'
                   ? 'bg-indigo-600 text-white shadow'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'
               }`}
             >
-              <FileSignature className="w-4 h-4 shrink-0" />
-              Demissão / Aviso
+              <FileSignature className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="sm:hidden truncate">Demissão</span>
+              <span className="hidden sm:inline whitespace-nowrap">Demissão / Aviso</span>
             </button>
             <button
               type="button"
               onClick={() => setAbaAtiva('recibo')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+              className={`px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wide transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer ${
                 abaAtiva === 'recibo'
                   ? 'bg-indigo-600 text-white shadow'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'
               }`}
             >
-              <Receipt className="w-4 h-4 shrink-0" />
-              Recibo de Salário
+              <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="sm:hidden truncate">Recibo</span>
+              <span className="hidden sm:inline whitespace-nowrap">Recibo de Salário</span>
             </button>
           </nav>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-8">
         {/* ================================================================ */}
         {/* ABA 1: MODELO DE ADVERTÊNCIA (WORD + PDF)                        */}
         {/* ================================================================ */}
         {abaAtiva === 'advertencia' && (
-          <div className="space-y-6">
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-4 sm:space-y-6">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">
                   Modelo Oficial — Preenchível ou em Branco
@@ -647,44 +722,46 @@ export default function PortalClientesApp() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2.5 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => handleDownloadAdvertencia('docx')}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase transition-colors shadow-lg shadow-indigo-600/20 cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase transition-colors shadow-lg shadow-indigo-600/20 cursor-pointer"
                 >
                   {downloadingAdv === 'docx' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <FileText className="w-4 h-4" />
+                    <FileText className="w-4 h-4 shrink-0" />
                   )}
-                  Baixar Word (.docx)
+                  <span className="sm:hidden">Word</span>
+                  <span className="hidden sm:inline">Baixar Word (.docx)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDownloadAdvertencia('pdf')}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs uppercase transition-colors cursor-pointer"
+                  className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs uppercase transition-colors cursor-pointer"
                 >
                   {downloadingAdv === 'pdf' ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Download className="w-4 h-4 text-indigo-400" />
+                    <Download className="w-4 h-4 text-indigo-400 shrink-0" />
                   )}
-                  Baixar PDF (.pdf)
+                  <span className="sm:hidden">PDF</span>
+                  <span className="hidden sm:inline">Baixar PDF (.pdf)</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleImprimirAdvertencia}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs uppercase transition-colors cursor-pointer"
+                  className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs uppercase transition-colors cursor-pointer"
                 >
-                  <Printer className="w-4 h-4" />
+                  <Printer className="w-4 h-4 shrink-0" />
                   Imprimir
                 </button>
               </div>
             </div>
 
             {/* Formulário Preenchível (Opcional) */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-bold text-indigo-400 uppercase">
@@ -797,7 +874,7 @@ export default function PortalClientesApp() {
                     type="date"
                     value={dadosAdv.dataOcorrencia}
                     onChange={(e) => setDadosAdv({ ...dadosAdv, dataOcorrencia: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 [color-scheme:dark] focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 
@@ -900,24 +977,24 @@ export default function PortalClientesApp() {
                     type="date"
                     value={dadosAdv.dataDocumento}
                     onChange={(e) => setDadosAdv({ ...dadosAdv, dataDocumento: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 [color-scheme:dark] focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             {/* Prévia visual em tempo real do modelo A4 */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3 sm:mb-4">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Prévia em Tempo Real (Formato A4)
                 </span>
-                <span className="text-xs text-slate-500">
+                <span className="text-[11px] sm:text-xs text-slate-500 truncate">
                   {getAdvertenciaFileNameBase(dadosAdv)}.docx / .pdf
                 </span>
               </div>
 
-              <div className="overflow-x-auto pb-2">
+              <ScaledA4Preview baseWidth={794}>
                 <div
                   id="portal-advertencia-preview"
                   style={{
@@ -1082,7 +1159,7 @@ export default function PortalClientesApp() {
                     ( &nbsp; ) Assinou &nbsp;-&nbsp; ( &nbsp; ) Recusou-se a assinar
                   </div>
                 </div>
-              </div>
+              </ScaledA4Preview>
             </div>
           </div>
         )}
@@ -1091,90 +1168,90 @@ export default function PortalClientesApp() {
         {/* ABA 2: DEMISSÃO / AVISO PRÉVIO (4 TERMOS INTELIGENTES)           */}
         {/* ================================================================ */}
         {abaAtiva === 'demissao' && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {/* Etapa 1: Perguntas Guiadas */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-6">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-6">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">
                   Gerador Automático — 4 Termos Trabalhistas
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-white mt-1">
+                <h2 className="text-lg sm:text-2xl font-bold text-white mt-0.5 sm:mt-1">
                   Pedido de Demissão e Aviso Prévio
                 </h2>
-                <p className="text-sm text-slate-400 mt-1">
-                  Responda às duas perguntas abaixo para gerar automaticamente o documento exato para a sua necessidade, pronto para download em Word ou PDF.
+                <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                  Responda às duas perguntas abaixo para gerar automaticamente o documento exato em Word ou PDF.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* Pergunta 1 */}
-                <div className="space-y-2.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-300 block">
+                <div className="space-y-2">
+                  <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-300 block">
                     1. Quem está solicitando o desligamento?
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setIniciativa('empregado')}
-                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-3 sm:p-4 rounded-xl border text-left transition-all cursor-pointer ${
                         iniciativa === 'empregado'
                           ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-lg shadow-indigo-600/10'
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                       }`}
                     >
-                      <UserCheck className={`w-5 h-5 mb-2 ${iniciativa === 'empregado' ? 'text-indigo-400' : 'text-slate-500'}`} />
-                      <div className="font-bold text-sm">O Empregado</div>
-                      <div className="text-xs opacity-80 mt-0.5">Pedido de Demissão</div>
+                      <UserCheck className={`w-4 h-4 sm:w-5 sm:h-5 mb-1.5 sm:mb-2 ${iniciativa === 'empregado' ? 'text-indigo-400' : 'text-slate-500'}`} />
+                      <div className="font-bold text-xs sm:text-sm leading-tight">O Empregado</div>
+                      <div className="text-[11px] sm:text-xs opacity-80 mt-0.5 leading-snug">Pedido de Demissão</div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setIniciativa('empresa')}
-                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-3 sm:p-4 rounded-xl border text-left transition-all cursor-pointer ${
                         iniciativa === 'empresa'
                           ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-lg shadow-indigo-600/10'
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                       }`}
                     >
-                      <Building2 className={`w-5 h-5 mb-2 ${iniciativa === 'empresa' ? 'text-indigo-400' : 'text-slate-500'}`} />
-                      <div className="font-bold text-sm">A Empresa</div>
-                      <div className="text-xs opacity-80 mt-0.5">Dispensa sem Justa Causa</div>
+                      <Building2 className={`w-4 h-4 sm:w-5 sm:h-5 mb-1.5 sm:mb-2 ${iniciativa === 'empresa' ? 'text-indigo-400' : 'text-slate-500'}`} />
+                      <div className="font-bold text-xs sm:text-sm leading-tight">A Empresa</div>
+                      <div className="text-[11px] sm:text-xs opacity-80 mt-0.5 leading-snug">Dispensa sem Justa Causa</div>
                     </button>
                   </div>
                 </div>
 
                 {/* Pergunta 2 */}
-                <div className="space-y-2.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-300 block">
+                <div className="space-y-2">
+                  <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-300 block">
                     2. Haverá cumprimento do Aviso Prévio?
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setCumpreAviso('cumprindo')}
-                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-3 sm:p-4 rounded-xl border text-left transition-all cursor-pointer ${
                         cumpreAviso === 'cumprindo'
                           ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-lg shadow-indigo-600/10'
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                       }`}
                     >
-                      <CalendarClock className={`w-5 h-5 mb-2 ${cumpreAviso === 'cumprindo' ? 'text-indigo-400' : 'text-slate-500'}`} />
-                      <div className="font-bold text-sm">Cumprindo Aviso</div>
-                      <div className="text-xs opacity-80 mt-0.5">Aviso Prévio Trabalhado</div>
+                      <CalendarClock className={`w-4 h-4 sm:w-5 sm:h-5 mb-1.5 sm:mb-2 ${cumpreAviso === 'cumprindo' ? 'text-indigo-400' : 'text-slate-500'}`} />
+                      <div className="font-bold text-xs sm:text-sm leading-tight">Cumprindo Aviso</div>
+                      <div className="text-[11px] sm:text-xs opacity-80 mt-0.5 leading-snug">Aviso Prévio Trabalhado</div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setCumpreAviso('sem_cumprir')}
-                      className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`p-3 sm:p-4 rounded-xl border text-left transition-all cursor-pointer ${
                         cumpreAviso === 'sem_cumprir'
                           ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-lg shadow-indigo-600/10'
                           : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                       }`}
                     >
-                      <Zap className={`w-5 h-5 mb-2 ${cumpreAviso === 'sem_cumprir' ? 'text-indigo-400' : 'text-slate-500'}`} />
-                      <div className="font-bold text-sm">Sem Cumprir Aviso</div>
-                      <div className="text-xs opacity-80 mt-0.5">
+                      <Zap className={`w-4 h-4 sm:w-5 sm:h-5 mb-1.5 sm:mb-2 ${cumpreAviso === 'sem_cumprir' ? 'text-indigo-400' : 'text-slate-500'}`} />
+                      <div className="font-bold text-xs sm:text-sm leading-tight">Sem Cumprir Aviso</div>
+                      <div className="text-[11px] sm:text-xs opacity-80 mt-0.5 leading-snug">
                         {iniciativa === 'empregado' ? 'Desligamento Imediato' : 'Aviso Prévio Indenizado'}
                       </div>
                     </button>
@@ -1183,48 +1260,50 @@ export default function PortalClientesApp() {
               </div>
 
               {/* Banner do Termo Selecionado */}
-              <div className="bg-slate-950 border border-indigo-500/40 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="bg-slate-950 border border-indigo-500/40 rounded-xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">
                     {resumoTermoAtivo.badge} — DOCUMENTO SELECIONADO
                   </span>
-                  <h3 className="text-base font-bold text-white mt-0.5">
+                  <h3 className="text-sm sm:text-base font-bold text-white mt-0.5">
                     {resumoTermoAtivo.titulo}
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">{resumoTermoAtivo.descricao}</p>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 shrink-0">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 w-full md:w-auto shrink-0">
                   <button
                     type="button"
                     onClick={() => handleBaixarDesligamento('docx')}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase transition-colors cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase transition-colors cursor-pointer"
                   >
                     {gerandoDeslig === 'docx' ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <FileText className="w-4 h-4" />
+                      <FileText className="w-4 h-4 shrink-0" />
                     )}
-                    Baixar Word (.docx)
+                    <span className="sm:hidden">Word</span>
+                    <span className="hidden sm:inline">Baixar Word (.docx)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleBaixarDesligamento('pdf')}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs uppercase transition-colors cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-bold text-xs uppercase transition-colors cursor-pointer"
                   >
                     {gerandoDeslig === 'pdf' ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <Download className="w-4 h-4 text-indigo-400" />
+                      <Download className="w-4 h-4 text-indigo-400 shrink-0" />
                     )}
-                    Baixar PDF (.pdf)
+                    <span className="sm:hidden">PDF</span>
+                    <span className="hidden sm:inline">Baixar PDF (.pdf)</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleImprimirDesligamento}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs uppercase transition-colors cursor-pointer"
+                    className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-xs uppercase transition-colors cursor-pointer"
                   >
-                    <Printer className="w-4 h-4" />
+                    <Printer className="w-4 h-4 shrink-0" />
                     Imprimir
                   </button>
                 </div>
@@ -1232,7 +1311,7 @@ export default function PortalClientesApp() {
             </div>
 
             {/* Etapa 2: Dados opcionais para preenchimento */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-bold text-indigo-400 uppercase">
@@ -1351,7 +1430,7 @@ export default function PortalClientesApp() {
                         dataDesligamento: e.target.value,
                       })
                     }
-                    className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 [color-scheme:dark] focus:border-indigo-500 focus:outline-none"
                   />
                   {cumpreAviso === 'cumprindo' && dadosDeslig.dataDocumento && (
                     <p className="text-[11px] text-indigo-400 mt-1.5">
@@ -1372,7 +1451,7 @@ export default function PortalClientesApp() {
                       onChange={(e) =>
                         setDadosDeslig({ ...dadosDeslig, dataDesligamento: e.target.value })
                       }
-                      className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
+                      className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 [color-scheme:dark] focus:border-indigo-500 focus:outline-none"
                     />
                   </div>
                 )}
@@ -1402,17 +1481,17 @@ export default function PortalClientesApp() {
             </div>
 
             {/* Prévia A4 em tempo real */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6">
-              <div className="flex items-center justify-between mb-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3 sm:mb-4">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Prévia em Tempo Real (Formato A4)
                 </span>
-                <span className="text-xs text-slate-500">
+                <span className="text-[11px] sm:text-xs text-slate-500 truncate">
                   {documentoAtual.fileNameBase}.docx / .pdf
                 </span>
               </div>
 
-              <div className="overflow-x-auto pb-2">
+              <ScaledA4Preview baseWidth={794}>
                 <div
                   id="portal-desligamento-preview"
                   style={{
@@ -1540,7 +1619,7 @@ export default function PortalClientesApp() {
                     </div>
                   )}
                 </div>
-              </div>
+              </ScaledA4Preview>
             </div>
           </div>
         )}
@@ -1549,36 +1628,36 @@ export default function PortalClientesApp() {
         {/* ABA 3: RECIBO DE PAGAMENTO (SÓ RECIBO — SEM PRÓ-LABORE E TRCT)   */}
         {/* ================================================================ */}
         {abaAtiva === 'recibo' && (
-          <div className="space-y-6 uppercase">
+          <div className="space-y-4 sm:space-y-6 uppercase">
             {/* Barra de Etapas Livre (Padrão ReciboApp) */}
-            <div className="bg-slate-900 border border-slate-800 rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl px-3.5 sm:px-5 py-3 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div>
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Receipt className="w-5 h-5 text-indigo-400" />
+                <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                  <Receipt className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-400 shrink-0" />
                   Recibo de Pagamento de Salário
                 </h2>
               </div>
 
-              <div className="flex items-center gap-4 text-xs sm:text-sm overflow-x-auto whitespace-nowrap">
+              <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-4 text-[10px] sm:text-sm w-full sm:w-auto">
                 {[
-                  { id: 1 as const, label: 'EMPRESA' },
-                  { id: 2 as const, label: 'FUNCIONÁRIO & RUBRICAS' },
-                  { id: 3 as const, label: 'PRÉVIA & EXPORTAR' },
+                  { id: 1 as const, label: 'EMPRESA', mobileLabel: 'EMPRESA' },
+                  { id: 2 as const, label: 'FUNCIONÁRIO & RUBRICAS', mobileLabel: 'DADOS' },
+                  { id: 3 as const, label: 'PRÉVIA & EXPORTAR', mobileLabel: 'PRÉVIA' },
                 ].map((etapa) => (
                   <button
                     key={etapa.id}
                     type="button"
                     onClick={() => setReciboStep(etapa.id)}
-                    className={`flex items-center cursor-pointer transition-opacity ${
+                    className={`flex items-center justify-center sm:justify-start cursor-pointer transition-opacity py-1 sm:py-0 rounded-lg sm:rounded-none ${
                       reciboStep === etapa.id
-                        ? 'text-indigo-400 font-bold'
+                        ? 'text-indigo-400 font-bold bg-indigo-600/10 sm:bg-transparent'
                         : reciboStep > etapa.id
                         ? 'text-slate-200 opacity-80'
                         : 'text-slate-400 opacity-65 hover:opacity-100'
                     }`}
                   >
                     <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center mr-2 border text-xs font-bold ${
+                      className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center mr-1.5 sm:mr-2 border text-[10px] sm:text-xs font-bold shrink-0 ${
                         reciboStep === etapa.id
                           ? 'border-indigo-500 bg-indigo-600/20 text-indigo-300'
                           : reciboStep > etapa.id
@@ -1588,7 +1667,8 @@ export default function PortalClientesApp() {
                     >
                       {etapa.id}
                     </div>
-                    {etapa.label}
+                    <span className="sm:hidden truncate">{etapa.mobileLabel}</span>
+                    <span className="hidden sm:inline whitespace-nowrap">{etapa.label}</span>
                   </button>
                 ))}
               </div>
@@ -1596,7 +1676,7 @@ export default function PortalClientesApp() {
 
             {/* ETAPA 1: DADOS DA EMPRESA */}
             {reciboStep === 1 && (
-              <div className="max-w-4xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-xl space-y-6">
+              <div className="max-w-4xl mx-auto bg-slate-900 border border-slate-800 p-4 sm:p-6 rounded-xl space-y-5 sm:space-y-6">
                 <h3 className="text-lg font-bold text-indigo-400">Dados da Empresa</h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2078,53 +2158,54 @@ export default function PortalClientesApp() {
                 </div>
 
                 {/* Área de Prévia / Impressão A4 (CSS inline autossuficiente preservado) */}
-                <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 overflow-x-auto">
-                  <div
-                    id="portal-recibo-print-area"
-                    style={{
-                      backgroundColor: '#ffffff',
-                      padding: '16px',
-                      borderRadius: '6px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '32px',
-                      minWidth: '732px',
-                      maxWidth: '932px',
-                      margin: '0 auto',
-                    }}
-                  >
-                    {mesesToRender.map((mes, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          pageBreakAfter: idx < mesesToRender.length - 1 ? 'always' : 'auto',
-                        }}
-                      >
-                        <LayoutRecibo
-                          dadosEmpresa={{ ...dadosEmpresa, tipoRecibo: 'salario' }}
-                          dadosFuncionario={dadosFuncionario}
-                          todasRubricas={todasRubricas}
-                          resultados={resultados}
-                          mesAnoRef={mes}
-                        />
+                <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-6">
+                  <ScaledA4Preview baseWidth={760}>
+                    <div
+                      id="portal-recibo-print-area"
+                      style={{
+                        backgroundColor: '#ffffff',
+                        padding: '16px',
+                        borderRadius: '6px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '32px',
+                        width: '760px',
+                        margin: '0 auto',
+                      }}
+                    >
+                      {mesesToRender.map((mes, idx) => (
                         <div
+                          key={idx}
                           style={{
-                            width: '100%',
-                            borderTop: '1px dashed #999',
-                            margin: '12px 0',
-                            pageBreakInside: 'avoid',
+                            pageBreakAfter: idx < mesesToRender.length - 1 ? 'always' : 'auto',
                           }}
-                        />
-                        <LayoutRecibo
-                          dadosEmpresa={{ ...dadosEmpresa, tipoRecibo: 'salario' }}
-                          dadosFuncionario={dadosFuncionario}
-                          todasRubricas={todasRubricas}
-                          resultados={resultados}
-                          mesAnoRef={mes}
-                        />
-                      </div>
-                    ))}
-                  </div>
+                        >
+                          <LayoutRecibo
+                            dadosEmpresa={{ ...dadosEmpresa, tipoRecibo: 'salario' }}
+                            dadosFuncionario={dadosFuncionario}
+                            todasRubricas={todasRubricas}
+                            resultados={resultados}
+                            mesAnoRef={mes}
+                          />
+                          <div
+                            style={{
+                              width: '100%',
+                              borderTop: '1px dashed #999',
+                              margin: '12px 0',
+                              pageBreakInside: 'avoid',
+                            }}
+                          />
+                          <LayoutRecibo
+                            dadosEmpresa={{ ...dadosEmpresa, tipoRecibo: 'salario' }}
+                            dadosFuncionario={dadosFuncionario}
+                            todasRubricas={todasRubricas}
+                            resultados={resultados}
+                            mesAnoRef={mes}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </ScaledA4Preview>
                 </div>
               </div>
             )}
