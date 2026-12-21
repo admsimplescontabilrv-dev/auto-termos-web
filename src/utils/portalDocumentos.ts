@@ -18,9 +18,7 @@ export interface DadosDesligamento {
   empregadoCargo: string;
   cidadeUf: string;
   dataDocumento: string; // YYYY-MM-DD ou vazio
-  dataInicioAviso: string; // YYYY-MM-DD ou vazio
-  dataTerminoAviso: string; // YYYY-MM-DD ou vazio
-  dataDesligamento: string; // YYYY-MM-DD ou vazio
+  dataDesligamento?: string; // YYYY-MM-DD ou vazio
   opcaoReducao: OpcaoReducaoArt488;
 }
 
@@ -74,6 +72,21 @@ function preencherOuLinha(valor: string, tamanho = 32): string {
   return limpo ? limpo : '_'.repeat(tamanho);
 }
 
+export function calcularPeriodoAvisoPrevio(dataAssinaturaIso?: string): {
+  inicio: string;
+  termino: string;
+} {
+  if (!dataAssinaturaIso || !/^\d{4}-\d{2}-\d{2}$/.test(dataAssinaturaIso.trim())) {
+    return { inicio: '____/____/________', termino: '____/____/________' };
+  }
+  const [ano, mes, dia] = dataAssinaturaIso.trim().split('-').map(Number);
+  const dtInicio = new Date(ano, mes - 1, dia + 1);
+  const dtTermino = new Date(ano, mes - 1, dia + 30);
+  const fmt = (d: Date) =>
+    `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  return { inicio: fmt(dtInicio), termino: fmt(dtTermino) };
+}
+
 export function montarDocumentoDesligamento(dados: DadosDesligamento): DocumentoEstruturado {
   const empNome = preencherOuLinha(dados.empresaNome, 36);
   const empCnpj = preencherOuLinha(dados.empresaCnpj, 22);
@@ -82,6 +95,7 @@ export function montarDocumentoDesligamento(dados: DadosDesligamento): Documento
   const funcCargo = preencherOuLinha(dados.empregadoCargo, 24);
   const cidade = (dados.cidadeUf || '').trim() || 'Rio Verde/GO';
   const localData = `${cidade}, ${formatarDataExtenso(dados.dataDocumento)}.`;
+  const periodoAviso = calcularPeriodoAvisoPrevio(dados.dataDocumento);
 
   const slugNome = (dados.empregadoNome || '')
     .trim()
@@ -92,8 +106,8 @@ export function montarDocumentoDesligamento(dados: DadosDesligamento): Documento
   const sufixo = slugNome ? `_${slugNome}` : '';
 
   if (dados.tipo === 'pedido_com_aviso') {
-    const dtInicio = formatarDataBR(dados.dataInicioAviso);
-    const dtTermino = formatarDataBR(dados.dataTerminoAviso);
+    const dtInicio = periodoAviso.inicio;
+    const dtTermino = periodoAviso.termino;
     return {
       fileNameBase: `Pedido_de_Demissao_Com_Aviso_Previo${sufixo}`,
       titulo: 'PEDIDO DE DEMISSÃO',
@@ -156,8 +170,8 @@ export function montarDocumentoDesligamento(dados: DadosDesligamento): Documento
   }
 
   if (dados.tipo === 'empresa_com_aviso') {
-    const dtInicio = formatarDataBR(dados.dataInicioAviso);
-    const dtTermino = formatarDataBR(dados.dataTerminoAviso);
+    const dtInicio = periodoAviso.inicio;
+    const dtTermino = periodoAviso.termino;
     return {
       fileNameBase: `Aviso_Previo_Empregador_Trabalhado${sufixo}`,
       titulo: 'AVISO PRÉVIO DO EMPREGADOR',

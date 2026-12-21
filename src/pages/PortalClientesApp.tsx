@@ -39,6 +39,7 @@ import {
   gerarPdfAdvertencia,
   formatarDataBR,
   formatarDataExtenso,
+  calcularPeriodoAvisoPrevio,
 } from '../utils/portalDocumentos';
 
 type AbaPortal = 'advertencia' | 'demissao' | 'recibo';
@@ -252,11 +253,14 @@ export default function PortalClientesApp() {
     empregadoCargo: '',
     cidadeUf: 'Rio Verde/GO',
     dataDocumento: getTodayIso(),
-    dataInicioAviso: '',
-    dataTerminoAviso: '',
     dataDesligamento: getTodayIso(),
     opcaoReducao: '',
   });
+
+  const periodoAvisoAuto = useMemo(
+    () => calcularPeriodoAvisoPrevio(dadosDeslig.dataDocumento),
+    [dadosDeslig.dataDocumento]
+  );
 
   const documentoAtual = useMemo(
     () => montarDocumentoDesligamento({ ...dadosDeslig, tipo: tipoDesligamento }),
@@ -272,8 +276,6 @@ export default function PortalClientesApp() {
       empregadoCargo: '',
       cidadeUf: 'Rio Verde/GO',
       dataDocumento: '',
-      dataInicioAviso: '',
-      dataTerminoAviso: '',
       dataDesligamento: '',
       opcaoReducao: '',
     });
@@ -1337,58 +1339,36 @@ export default function PortalClientesApp() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                    Data do Documento
+                    Data do Documento (Assinatura)
                   </label>
                   <input
                     type="date"
                     value={dadosDeslig.dataDocumento}
-                    onChange={(e) => setDadosDeslig({ ...dadosDeslig, dataDocumento: e.target.value })}
+                    onChange={(e) =>
+                      setDadosDeslig({
+                        ...dadosDeslig,
+                        dataDocumento: e.target.value,
+                        dataDesligamento: e.target.value,
+                      })
+                    }
                     className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
                   />
+                  {cumpreAviso === 'cumprindo' && dadosDeslig.dataDocumento && (
+                    <p className="text-[11px] text-indigo-400 mt-1.5">
+                      Aviso de 30 dias calculado automaticamente: <strong>{periodoAvisoAuto.inicio}</strong> a{' '}
+                      <strong>{periodoAvisoAuto.termino}</strong>
+                    </p>
+                  )}
                 </div>
 
-                {cumpreAviso === 'cumprindo' ? (
-                  <>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                        Início do Aviso Prévio
-                      </label>
-                      <input
-                        type="date"
-                        value={dadosDeslig.dataInicioAviso}
-                        onChange={(e) => {
-                          const inicio = e.target.value;
-                          setDadosDeslig({
-                            ...dadosDeslig,
-                            dataInicioAviso: inicio,
-                            dataTerminoAviso: inicio ? addDaysIso(inicio, 29) : '',
-                          });
-                        }}
-                        className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
-                        Término do Aviso Prévio
-                      </label>
-                      <input
-                        type="date"
-                        value={dadosDeslig.dataTerminoAviso}
-                        onChange={(e) =>
-                          setDadosDeslig({ ...dadosDeslig, dataTerminoAviso: e.target.value })
-                        }
-                        className="w-full bg-slate-950 border border-slate-700/60 rounded-lg px-3 py-2.5 text-sm text-slate-100 focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-                  </>
-                ) : (
+                {cumpreAviso === 'sem_cumprir' && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
                       Data do Desligamento
                     </label>
                     <input
                       type="date"
-                      value={dadosDeslig.dataDesligamento}
+                      value={dadosDeslig.dataDesligamento || ''}
                       onChange={(e) =>
                         setDadosDeslig({ ...dadosDeslig, dataDesligamento: e.target.value })
                       }
